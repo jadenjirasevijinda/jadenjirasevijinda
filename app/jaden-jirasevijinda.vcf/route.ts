@@ -1,0 +1,59 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { contactCardPath, fullName, identity } from "@/content/identity";
+import { homepageUrl } from "@/lib/site";
+
+export const dynamic = "force-static";
+
+function escapeText(value: string) {
+  return value.replaceAll("\\", "\\\\").replace(/\r\n|\r|\n/g, "\\n")
+    .replaceAll(";", "\\;").replaceAll(",", "\\,");
+}
+
+function foldLine(line: string) {
+  let folded = "";
+  let width = 0;
+
+  for (const character of line) {
+    const bytes = Buffer.byteLength(character);
+    if (width + bytes > 75) {
+      folded += "\r\n ";
+      width = 1;
+    }
+    folded += character;
+    width += bytes;
+  }
+
+  return folded;
+}
+
+export async function GET() {
+  const { city, region, country, phoneNumber, lineUrl, includePhoto } = identity.vCard;
+  const fields = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    `N:${escapeText(identity.familyName)};${escapeText(identity.givenName)};;;`,
+    `FN:${escapeText(fullName)}`,
+    `EMAIL;TYPE=INTERNET,WORK:${escapeText(identity.email)}`,
+    `ADR;TYPE=WORK:;;;${escapeText(city)};${escapeText(region)};;${escapeText(country)}`,
+  ];
+
+  if (phoneNumber) fields.push(`TEL;TYPE=WORK,VOICE:${escapeText(phoneNumber)}`);
+  if (homepageUrl) fields.push(`URL;TYPE=WORK:${homepageUrl.href}`);
+  fields.push(`item1.URL:${identity.linkedInUrl}`, "item1.X-ABLabel:LinkedIn");
+  if (lineUrl) fields.push(`item2.URL:${lineUrl}`, "item2.X-ABLabel:LINE");
+
+  if (includePhoto) {
+    const photo = await readFile(path.join(process.cwd(), "public", identity.photo.src));
+    fields.push(`PHOTO;ENCODING=b;TYPE=JPEG:${photo.toString("base64")}`);
+  }
+
+  fields.push("END:VCARD", "");
+
+  return new Response(fields.map(foldLine).join("\r\n"), {
+    headers: {
+      "Content-Type": "text/vcard; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${path.basename(contactCardPath)}"`,
+    },
+  });
+}

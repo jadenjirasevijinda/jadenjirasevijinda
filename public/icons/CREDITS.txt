@@ -1,0 +1,12 @@
+Interface icons (user ID, folder, letter, chat bubble, download, and up-right arrow)
+Solar Linear by 480 Design, distributed by Iconify.
+https://icon-sets.iconify.design/solar/
+https://www.figma.com/community/file/1166831539721848736/solar-icons-set
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The artwork is locally packaged and inherits the interface color through CSS masks.
+
+LinkedIn and Instagram outlines
+Tabler Icons by Paweł Kuna, MIT license. See LICENSE-Tabler.txt.
+https://github.com/tabler/tabler-icons
+The social marks identify the linked platforms.

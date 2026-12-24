@@ -1,0 +1,62 @@
+import type { CSSProperties } from "react";
+import { fullName, identity } from "@/content/identity";
+
+const entrances = [
+  "translate3d(-180px, 0, 0)",
+  "translate3d(180px, 0, 0)",
+  "translate3d(0, -125px, 0)",
+  "translate3d(0, 125px, 0)",
+  "translate3d(0, 0, -260px)",
+  "translate3d(0, 0, 160px)",
+];
+
+function AnimatedWordWall() {
+  return (
+    <div className="word-wall" aria-hidden="true">
+      {identity.wordWall.map((words, rowIndex) => (
+        <div className="word-row" key={rowIndex}>
+          <div className="word-track">
+            {[0, 1, 2].map(copy => (
+              <div className="word-group" key={copy}>
+                {words.map((word, wordIndex) => {
+                  const style = {
+                    "--word-entrance": entrances[(wordIndex + rowIndex * 2) % entrances.length],
+                    "--entrance-delay": `${rowIndex * 38 + wordIndex / words.length * 140}ms`,
+                  } as CSSProperties;
+
+                  return (
+                    <span className="word-position" key={wordIndex} style={style}>
+                      <span className="word-label">{word}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ProfileHeader() {
+  return (
+    <header className="identity">
+      <AnimatedWordWall />
+      <div className="identity-content appear">
+        {/* The portrait is a small, pre-optimized asset. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className="portrait"
+          src={identity.photo.src}
+          alt={identity.photo.alt}
+          width={144}
+          height={144}
+          fetchPriority="high"
+        />
+        <h1>{fullName}</h1>
+        <span className="name-rule" aria-hidden="true" />
+      </div>
+    </header>
+  );
+}
