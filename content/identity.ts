@@ -11,6 +11,7 @@ type Identity = {
   websiteUrl: string | null;
   vCard: {
     includePhoto: boolean;
+    photoSrc?: string;
     city: string;
     region: string;
     country: string;
@@ -37,6 +38,7 @@ export const identity: Identity = {
   websiteUrl: null,
   vCard: {
     includePhoto: true,
+    photoSrc: "/media/contact-photo.jpg",
     city: "Livermore",
     region: "CA",
     country: "United States",

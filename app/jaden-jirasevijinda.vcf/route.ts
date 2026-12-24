@@ -10,6 +10,10 @@ function escapeText(value: string) {
     .replaceAll(";", "\\;").replaceAll(",", "\\,");
 }
 
+function labeledField(group: string, field: string, label: string) {
+  return [`${group}.${field}`, `${group}.X-ABLabel:${label}`];
+}
+
 function foldLine(line: string) {
   let folded = "";
   let width = 0;
@@ -28,23 +32,23 @@ function foldLine(line: string) {
 }
 
 export async function GET() {
-  const { city, region, country, phoneNumber, lineUrl, includePhoto } = identity.vCard;
+  const { city, region, country, phoneNumber, lineUrl, includePhoto, photoSrc } = identity.vCard;
   const fields = [
     "BEGIN:VCARD",
     "VERSION:3.0",
     `N:${escapeText(identity.familyName)};${escapeText(identity.givenName)};;;`,
     `FN:${escapeText(fullName)}`,
-    `EMAIL;TYPE=INTERNET,WORK:${escapeText(identity.email)}`,
-    `ADR;TYPE=WORK:;;;${escapeText(city)};${escapeText(region)};;${escapeText(country)}`,
+    ...labeledField("item1", `EMAIL;TYPE=INTERNET:${escapeText(identity.email)}`, "Email"),
+    ...labeledField("item2", `ADR:;;;${escapeText(city)};${escapeText(region)};;${escapeText(country)}`, "Location"),
   ];
 
-  if (phoneNumber) fields.push(`TEL;TYPE=WORK,VOICE:${escapeText(phoneNumber)}`);
-  if (homepageUrl) fields.push(`URL;TYPE=WORK:${homepageUrl.href}`);
-  fields.push(`item1.URL:${identity.linkedInUrl}`, "item1.X-ABLabel:LinkedIn");
-  if (lineUrl) fields.push(`item2.URL:${lineUrl}`, "item2.X-ABLabel:LINE");
+  if (phoneNumber) fields.push(`TEL;TYPE=CELL,VOICE:${escapeText(phoneNumber)}`);
+  if (homepageUrl) fields.push(...labeledField("item4", `URL:${homepageUrl.href}`, "Website"));
+  fields.push(...labeledField("item5", `URL:${identity.linkedInUrl}`, "LinkedIn"));
+  if (lineUrl) fields.push(...labeledField("item6", `URL:${lineUrl}`, "LINE"));
 
   if (includePhoto) {
-    const photo = await readFile(path.join(process.cwd(), "public", identity.photo.src));
+    const photo = await readFile(path.join(process.cwd(), "public", photoSrc ?? identity.photo.src));
     fields.push(`PHOTO;ENCODING=b;TYPE=JPEG:${photo.toString("base64")}`);
   }
 

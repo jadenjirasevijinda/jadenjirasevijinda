@@ -21,7 +21,7 @@ Edit [content/identity.ts](content/identity.ts) and rebuild or redeploy.
 - Edit the city, region, and country under `vCard`. Set `vCard.phoneNumber` to the number you want to share publicly, including its country code, and `vCard.lineUrl` to your LINE add-friend link. Empty phone and LINE fields are omitted from the download.
 - Set `portfolioUrl` to the public Notion URL. The Portfolio action is unavailable until configured.
 - To change the handwritten signature, copy a transparent image to `public/media/` and set `signature` to its public path and dimensions. The footer preserves the image’s color and proportions.
-- Use a square, compressed local JPEG for `photo.src` and update `photo.alt`. Set `vCard.includePhoto` to `false` to omit the photo from the contact download.
+- Use a square, compressed local JPEG for `photo.src` and update `photo.alt`. Update `vCard.photoSrc` for the higher-resolution contact photo, or remove that setting to use the website photo. Set `vCard.includePhoto` to `false` to omit the photo from the download.
 - Edit the words inside the five `wordWall` rows. Each row drifts horizontally after the entrance.
 - Set `websiteUrl` or `SITE_URL` to the permanent public HTTPS homepage. The Vercel production project domain is the fallback. The canonical URL, sitemap, and vCard share this value. The vCard omits the website field when an origin is unavailable.
 
