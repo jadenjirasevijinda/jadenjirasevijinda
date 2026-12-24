@@ -72,7 +72,7 @@ function InstagramLinks() {
     <details className="instagram-links">
       <summary className="contact-link">
         <Icon name="instagram" className="link-icon" />
-        <LinkCopy label="Instagram" description="Find me and the teams I work with." />
+        <LinkCopy label="Instagram" description="Check out my page and the teams I’m part of!" />
         <span className="link-chevron" aria-hidden="true" />
       </summary>
       <ul className="instagram-accounts">
@@ -96,7 +96,7 @@ export function ContactLinks() {
         <li><LinkButton icon="contact" label="Save Contact" href={contactCardPath} action="download" /></li>
         <li><LinkButton icon="portfolio" label="Portfolio" description="Here’s what I’ve worked on!" href={identity.portfolioUrl} /></li>
         <li><LinkButton icon="linkedIn" label="LinkedIn" description="Expanding your network? Here I am!" href={identity.linkedInUrl} /></li>
-        <li><LinkButton icon="email" label="Email" description="Have an idea? Email me." href={`mailto:${identity.email}`} /></li>
+        <li><LinkButton icon="email" label="Email" description="Need to contact me? Email me!" href={`mailto:${identity.email}`} /></li>
         <li><InstagramLinks /></li>
         {identity.vCard.lineUrl && (
           <li><LinkButton icon="line" label="Add Friend on LINE" description="Say hi or send me a message." href={identity.vCard.lineUrl} /></li>

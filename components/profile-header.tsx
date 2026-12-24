@@ -51,6 +51,10 @@ function AnimatedWordWall() {
 export function ProfileHeader() {
   return (
     <header className="identity">
+      <label className="word-motion-toggle" title="Pause or resume background animation">
+        <input type="checkbox" aria-label="Pause background animation" />
+        <span className="word-motion-icon" aria-hidden="true" />
+      </label>
       <AnimatedWordWall />
       <div className="identity-content appear">
         {/* The portrait is a small, pre-optimized asset. */}
