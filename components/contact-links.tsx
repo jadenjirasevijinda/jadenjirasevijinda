@@ -1,4 +1,4 @@
-import { contactCardPath, identity } from "@/content/identity";
+import { contactCardPath, fullName, identity } from "@/content/identity";
 
 const icons = {
   contact: "user-id-linear",
@@ -25,16 +25,26 @@ function Icon({ name, className }: { name: IconName; className?: string }) {
 
 type LinkButtonProps = {
   label: string;
+  description?: string;
   href: string | null;
   icon: IconName;
   action?: "download" | "external";
 };
 
-function LinkButton({ label, href, icon, action = "external" }: LinkButtonProps) {
+function LinkCopy({ label, description }: Pick<LinkButtonProps, "label" | "description">) {
+  return (
+    <span className="link-copy">
+      <span>{label}</span>
+      {description && <span className="link-description">{description}</span>}
+    </span>
+  );
+}
+
+function LinkButton({ label, description, href, icon, action = "external" }: LinkButtonProps) {
   const content = (
     <>
       <Icon name={icon} className="link-icon" />
-      <span>{label}</span>
+      <LinkCopy label={label} description={description} />
       {href
         ? <Icon name={action} className="link-indicator" />
         : <span className="link-status">Coming soon</span>}
@@ -52,17 +62,44 @@ function LinkButton({ label, href, icon, action = "external" }: LinkButtonProps)
   );
 }
 
+function InstagramLinks() {
+  const accounts = [
+    { name: fullName, role: "Photos and edits", url: identity.instagramUrl },
+    ...identity.instagramOrganizations,
+  ];
+
+  return (
+    <details className="instagram-links">
+      <summary className="contact-link">
+        <Icon name="instagram" className="link-icon" />
+        <LinkCopy label="Instagram" description="Find me and the teams I work with." />
+        <span className="link-chevron" aria-hidden="true" />
+      </summary>
+      <ul className="instagram-accounts">
+        {accounts.map(({ name, role, url }) => (
+          <li key={url}>
+            <a className="instagram-account" href={url}>
+              <LinkCopy label={name} description={role} />
+              <Icon name="external" className="link-indicator" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 export function ContactLinks() {
   return (
     <nav className="contact-links appear" aria-label="Connect with Jaden">
       <ul>
         <li><LinkButton icon="contact" label="Save Contact" href={contactCardPath} action="download" /></li>
-        <li><LinkButton icon="portfolio" label="Portfolio" href={identity.portfolioUrl} /></li>
-        <li><LinkButton icon="linkedIn" label="LinkedIn" href={identity.linkedInUrl} /></li>
-        <li><LinkButton icon="email" label="Email" href={`mailto:${identity.email}`} /></li>
-        <li><LinkButton icon="instagram" label="Instagram" href={identity.instagramUrl} /></li>
+        <li><LinkButton icon="portfolio" label="Portfolio" description="Here’s what I’ve worked on!" href={identity.portfolioUrl} /></li>
+        <li><LinkButton icon="linkedIn" label="LinkedIn" description="Expanding your network? Here I am!" href={identity.linkedInUrl} /></li>
+        <li><LinkButton icon="email" label="Email" description="Have an idea? Email me." href={`mailto:${identity.email}`} /></li>
+        <li><InstagramLinks /></li>
         {identity.vCard.lineUrl && (
-          <li><LinkButton icon="line" label="Add Friend on LINE" href={identity.vCard.lineUrl} /></li>
+          <li><LinkButton icon="line" label="Add Friend on LINE" description="Say hi or send me a message." href={identity.vCard.lineUrl} /></li>
         )}
       </ul>
     </nav>

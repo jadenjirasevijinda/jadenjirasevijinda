@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { CSSProperties } from "react";
 import { fullName, identity } from "@/content/identity";
 
@@ -7,7 +8,7 @@ const entrances = [
   "translate3d(0, -125px, 0)",
   "translate3d(0, 125px, 0)",
   "translate3d(0, 0, -260px)",
-  "translate3d(0, 0, 160px)",
+  "translate3d(0, 0, 160px) scale(.82)",
 ];
 
 function AnimatedWordWall() {
@@ -18,18 +19,26 @@ function AnimatedWordWall() {
           <div className="word-track">
             {[0, 1, 2].map(copy => (
               <div className="word-group" key={copy}>
-                {words.map((word, wordIndex) => {
-                  const style = {
-                    "--word-entrance": entrances[(wordIndex + rowIndex * 2) % entrances.length],
-                    "--entrance-delay": `${rowIndex * 38 + wordIndex / words.length * 140}ms`,
-                  } as CSSProperties;
+                <div className="word-cycle-floor">
+                  {words.map(word => <span key={word}>{word}</span>)}
+                </div>
+                <div className="word-group-labels">
+                  {words.map((word, wordIndex) => {
+                    const style = {
+                      "--word-entrance": entrances[(wordIndex + rowIndex * 2) % entrances.length],
+                      "--entrance-delay": `${rowIndex * 25 + wordIndex / words.length * 140}ms`,
+                    } as CSSProperties;
 
-                  return (
-                    <span className="word-position" key={wordIndex} style={style}>
-                      <span className="word-label">{word}</span>
-                    </span>
-                  );
-                })}
+                    return (
+                      <Fragment key={word}>
+                        <span className="word-position" style={style}>
+                          <span className="word-label">{word}</span>
+                        </span>
+                        <span className="word-separator">•</span>
+                      </Fragment>
+                    );
+                  })}
+                </div>
               </div>
             ))}
           </div>
