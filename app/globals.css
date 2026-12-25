@@ -319,6 +319,48 @@ a.contact-link:active { transform: translateY(1px); }
   height: auto;
 }
 
+.signature-stroke-mask { position: absolute; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .signature[data-revealed="true"] {
+    animation: signature-reveal 850ms cubic-bezier(.35, 0, .25, 1);
+  }
+
+  .signature[data-revealed="true"]:has(+ .signature-stroke-mask) {
+    animation: none;
+    mask-image: var(--signature-mask);
+  }
+
+  .signature[data-revealed="true"] + .signature-stroke-mask .signature-stroke {
+    stroke-dasharray: 1;
+    animation: signature-draw 650ms linear both;
+  }
+
+  .signature[data-revealed="true"] + .signature-stroke-mask .signature-stroke-script {
+    animation-delay: 650ms;
+    animation-duration: 740ms;
+  }
+
+  .signature[data-revealed="true"] + .signature-stroke-mask .signature-stroke-dot {
+    animation: signature-dot 120ms ease-out 1390ms both;
+  }
+}
+
+@keyframes signature-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes signature-dot {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes signature-reveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
 .appear { animation: appear 360ms ease-out both; }
 @keyframes appear {
   from { opacity: .88; transform: translateY(4px); }
