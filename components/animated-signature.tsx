@@ -11,18 +11,20 @@ type AnimatedSignatureProps = {
 };
 
 export function AnimatedSignature({ src, alt, width, height }: AnimatedSignatureProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const maskId = useId();
   const hasStrokeMask = src === "/media/jaden-signature.png";
 
   useEffect(() => {
+    const frame = frameRef.current;
     const image = imageRef.current;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!image || reducedMotion.matches || !("IntersectionObserver" in window)) return;
+    if (!frame || !image || !("IntersectionObserver" in window)) return;
 
     let disposed = false;
     const observer = new IntersectionObserver(async ([entry]) => {
-      if (!entry?.isIntersecting) return;
+      if (!entry?.isIntersecting || entry.intersectionRatio < 0.35) return;
       observer.disconnect();
 
       try {
@@ -31,18 +33,39 @@ export function AnimatedSignature({ src, alt, width, height }: AnimatedSignature
         return;
       }
 
-      if (!disposed && !reducedMotion.matches) image.dataset.revealed = "true";
+      if (disposed || frame.dataset.signatureState === "hidden") return;
+      if (!reducedMotion.matches) image.dataset.revealed = "true";
+      frame.dataset.signatureState = "shown";
     }, { threshold: 0.35 });
 
+    const hideForCaptureShortcut = (event: KeyboardEvent) => {
+      const heldModifiers = Number(event.metaKey) + Number(event.ctrlKey) + Number(event.altKey) + Number(event.shiftKey);
+      const hasModifierChord = heldModifiers >= 2 && !event.getModifierState("AltGraph");
+      if (hasModifierChord || event.key === "PrintScreen") {
+        frame.dataset.signatureState = "hidden";
+        observer.disconnect();
+      }
+    };
+
     observer.observe(image);
+    window.addEventListener("keydown", hideForCaptureShortcut);
     return () => {
       disposed = true;
       observer.disconnect();
+      window.removeEventListener("keydown", hideForCaptureShortcut);
     };
   }, []);
 
   return (
-    <>
+    <div
+      className="signature-window"
+      ref={frameRef}
+      onAnimationEnd={event => {
+        if (event.target === event.currentTarget && event.animationName === "signature-fade") {
+          event.currentTarget.dataset.signatureState = "hidden";
+        }
+      }}
+    >
       <Image
         ref={imageRef}
         className="signature"
@@ -51,6 +74,8 @@ export function AnimatedSignature({ src, alt, width, height }: AnimatedSignature
         width={width}
         height={height}
         sizes="112px"
+        draggable={false}
+        onContextMenu={event => event.preventDefault()}
         style={hasStrokeMask ? { "--signature-mask": `url("#${maskId}")` } as CSSProperties : undefined}
       />
       {hasStrokeMask && (
@@ -86,6 +111,6 @@ export function AnimatedSignature({ src, alt, width, height }: AnimatedSignature
           </defs>
         </svg>
       )}
-    </>
+    </div>
   );
 }

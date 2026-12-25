@@ -239,11 +239,30 @@ a { color: inherit; }
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
+:is(.contact-link, .instagram-account):has(.contact-sweep) {
+  position: relative;
+  overflow: hidden;
+}
+
 .primary-link {
   min-height: 3.75rem;
   background: var(--forest);
   border-color: #657252;
   font-weight: 650;
+}
+
+.contact-sweep {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    color-mix(in srgb, var(--gold) 12%, transparent) 45%,
+    color-mix(in srgb, var(--gold) 30%, transparent) 50%,
+    transparent 68%
+  );
 }
 
 .link-icon, .link-indicator {
@@ -302,26 +321,66 @@ a { color: inherit; }
   .contact-link:hover, .instagram-account:hover { background: var(--surface-hover); border-color: #687368; }
   a.primary-link:hover { background: #204936; border-color: var(--gold); }
 }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(a.contact-link, summary.contact-link, .instagram-account) .link-copy {
+    transition: transform 180ms ease-out;
+  }
+  :is(a.contact-link, summary.contact-link, .instagram-account):hover .link-copy {
+    transform: translateX(3px);
+  }
+}
+@media (pointer: coarse) {
+  :is(a.contact-link, summary.contact-link, .instagram-account):active {
+    box-shadow: inset 0 0 0 1px var(--gold);
+  }
+}
 a.contact-link:active { transform: translateY(1px); }
 :is(a, .instagram-links > summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
 .signature-footer {
+  --signature-width: 7rem;
+  --signature-gap: .65rem;
   display: grid;
   justify-items: center;
-  gap: .65rem;
+  gap: var(--signature-gap);
   padding: clamp(1.5rem, 4vh, 2.35rem) 1rem calc(1.4rem + env(safe-area-inset-bottom));
   color: var(--muted);
   text-align: center;
 }
 .signature-footer small { font-size: .75rem; line-height: 1.5; }
+.signature-window {
+  --signature-draw-duration: 850ms;
+  width: min(var(--signature-width), 100%);
+}
+
+.signature-window:has(.signature-stroke-mask) { --signature-draw-duration: 1510ms; }
+.signature-window[data-signature-state="hidden"] { visibility: hidden; }
+.signature-window[data-signature-state="hidden"] + small {
+  transform: translateY(calc((var(--signature-width) * var(--signature-height-ratio) + var(--signature-gap)) / -2));
+}
+
 .signature {
-  width: min(7rem, 100%);
+  display: block;
+  width: 100%;
   height: auto;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (pointer: coarse) {
+  .signature { pointer-events: none; }
 }
 
 .signature-stroke-mask { position: absolute; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .signature-footer small { transition: transform 400ms cubic-bezier(.2, .65, .3, 1); }
+
+  .signature-window[data-signature-state="shown"] {
+    animation: signature-fade 500ms ease calc(var(--signature-draw-duration) + 4s) forwards;
+  }
+
   .signature[data-revealed="true"] {
     animation: signature-reveal 850ms cubic-bezier(.35, 0, .25, 1);
   }
@@ -344,6 +403,11 @@ a.contact-link:active { transform: translateY(1px); }
   .signature[data-revealed="true"] + .signature-stroke-mask .signature-stroke-dot {
     animation: signature-dot 120ms ease-out 1390ms both;
   }
+}
+
+@keyframes signature-fade {
+  from { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
 }
 
 @keyframes signature-draw {
@@ -438,12 +502,12 @@ a.contact-link:active { transform: translateY(1px); }
   }
 
   .signature-footer {
-    gap: .15rem;
+    --signature-width: clamp(4.5rem, 11svh, 6rem);
+    --signature-gap: .15rem;
     padding-block: clamp(.625rem, 3svh, 1.875rem)
       calc(clamp(.625rem, 2.5svh, 1.5rem) + env(safe-area-inset-bottom));
   }
 
-  .signature { width: min(clamp(4.5rem, 11svh, 6rem), 100%); }
 }
 
 @media (max-width: 22rem) {
@@ -454,6 +518,12 @@ a.contact-link:active { transform: translateY(1px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :is(.contact-link, .instagram-account)[data-glowing="true"] {
+    box-shadow: inset 0 0 0 1px var(--gold);
+  }
+  .signature-window[data-signature-state="shown"] {
+    animation: signature-fade 0s linear 4s forwards;
+  }
   .word-motion-toggle { display: none; }
   .appear, .word-track, .word-label, .word-separator { animation: none; }
   .contact-link { transition: none; }
