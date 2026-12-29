@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import type { CSSProperties } from "react";
+import { languageOptions, type CardLanguage } from "@/content/card-language";
 import { fullName, identity } from "@/content/identity";
 
 const entrances = [
@@ -48,12 +49,31 @@ function AnimatedWordWall() {
   );
 }
 
-export function ProfileHeader() {
+type ProfileHeaderProps = {
+  language: CardLanguage;
+  role: string;
+  onSelectLanguage: (language: CardLanguage) => void;
+};
+
+export function ProfileHeader({ language, role, onSelectLanguage }: ProfileHeaderProps) {
+  const schoolDivider = role.lastIndexOf(" · ");
+
   return (
     <header className="identity">
+      <div className="language-toggle" role="group" aria-label="Language">
+        {languageOptions.map(({ code, label }) => (
+          <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => onSelectLanguage(code)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <label className="word-motion-toggle" title="Pause or resume background animation">
         <input type="checkbox" aria-label="Pause background animation" />
         <span className="word-motion-icon" aria-hidden="true" />
+        <span className="word-motion-label" aria-hidden="true">
+          <span>Pause</span>
+          <span>Resume</span>
+        </span>
       </label>
       <AnimatedWordWall />
       <div className="identity-content appear">
@@ -68,6 +88,11 @@ export function ProfileHeader() {
           fetchPriority="high"
         />
         <h1>{fullName}</h1>
+        <p className="role-line" lang={language}>
+          {role.slice(0, schoolDivider)}
+          <span className="role-divider">{" · "}</span>
+          <span className="role-school">{role.slice(schoolDivider + 3)}</span>
+        </p>
         <span className="name-rule" aria-hidden="true" />
       </div>
     </header>

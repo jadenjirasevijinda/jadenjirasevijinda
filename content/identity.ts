@@ -8,7 +8,8 @@ type Identity = {
   portfolioUrl: string | null;
   linkedInUrl: string;
   instagramUrl: string;
-  instagramOrganizations: readonly { name: string; role: string; url: string }[];
+  instagramOrganizations: readonly { name: string; handle: string; url: string }[];
+  weChatId: string;
   websiteUrl: string | null;
   vCard: {
     includePhoto: boolean;
@@ -36,9 +37,10 @@ export const identity: Identity = {
   linkedInUrl: "https://www.linkedin.com/in/jadenjirasevijinda",
   instagramUrl: "https://www.instagram.com/thereal_jasian",
   instagramOrganizations: [
-    { name: "Green Engineering Academy", role: "President", url: "https://www.instagram.com/lhsgea/" },
-    { name: "Pillars of Tech", role: "Vice President", url: "https://www.instagram.com/thepillarsoftech/" },
+    { name: "Green Engineering Academy", handle: "@lhsgea", url: "https://www.instagram.com/lhsgea/" },
+    { name: "Pillars of Tech", handle: "@thepillarsoftech", url: "https://www.instagram.com/thepillarsoftech/" },
   ],
+  weChatId: "the_realjasian",
   // TODO: Set the permanent public homepage URL here or configure SITE_URL on Vercel.
   websiteUrl: null,
   vCard: {
@@ -51,14 +53,10 @@ export const identity: Identity = {
     lineUrl: "https://line.me/ti/p/kZacZfovMx",
   },
   wordWall: [
-    ["Certified Revit User", "Content Creation", "Green Engineering Academy", "President", "3D Printing", "DaVinci Resolve"],
-    ["Site Planning", "Fusion 360", "Networking", "Public Speaking", "Photography", "Soldering"],
-    ["Engineering Design", "Social Media Manager", "Architectural Visualization", "Notion", "Pillars of Tech", "Architectural Design"],
-    ["Business Consultant", "Prototyping", "Cura", "Vice President", "Web Development", "Event Management"],
-    ["Arduino", "Sustainability", "Live Production", "Videography", "Organizational Leadership", "Community Outreach"],
-    ["CAD & 3D Modeling", "IT Infrastructure", "Environmental Engineer", "Branding", "Twinmotion"],
-    ["OctoPrint", "WeDrink U-Thong", "Lead Designer", "Workflow Automation", "Project Management", "Online Marketing"],
-    ["Thai", "English", "Chinese", "Spanish | Elementary", "PADI Junior Open Water", "Drone Piloting (TRUST)"],
+    ["GEA President", "Certified Revit User"],
+    ["3D Printing", "Photography"],
+    ["Public Speaking", "Fusion 360"],
+    ["Videography", "Thai · English · Chinese"],
   ],
 };
 

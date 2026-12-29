@@ -1,20 +1,20 @@
-import type { CSSProperties } from "react";
+import Image from "next/image";
 import { fullName, identity } from "@/content/identity";
-import { AnimatedSignature } from "./animated-signature";
 
 export function SignatureFooter() {
   const { signature } = identity;
-  const style = signature ? { "--signature-height-ratio": signature.height / signature.width } as CSSProperties : undefined;
 
   return (
-    <footer className="signature-footer" style={style}>
+    <footer className="signature-footer">
       {signature && (
-        <AnimatedSignature
+        <Image
           {...signature}
-          alt={`${fullName}’s handwritten signature`}
+          className="signature"
+          alt="Jaden Jirasevijinda signature"
+          sizes="112px"
         />
       )}
-      <small>© {new Date().getFullYear()} {fullName}</small>
+      <small>© 2026 {fullName}</small>
     </footer>
   );
 }

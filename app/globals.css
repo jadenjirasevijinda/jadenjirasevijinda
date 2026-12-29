@@ -23,7 +23,7 @@ a { color: inherit; }
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: clamp(19.75rem, 48svh, 28rem);
-  padding: calc(2rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+  padding: calc(3.5rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
     2rem max(1rem, env(safe-area-inset-left));
   background: var(--forest);
   border-bottom: 1px solid #52604b;
@@ -60,23 +60,69 @@ a { color: inherit; }
   overflow-wrap: anywhere;
 }
 
+.role-line {
+  margin: 0;
+  color: var(--gold);
+  font-size: .8125rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.role-school { white-space: nowrap; }
+
 .name-rule {
   width: 2.5rem;
   height: 2px;
   background: var(--gold);
 }
 
-.word-motion-toggle {
+.language-toggle, .word-motion-toggle {
   position: absolute;
   z-index: 1;
   inset-block-start: calc(.375rem + env(safe-area-inset-top));
-  inset-inline-end: max(.375rem, env(safe-area-inset-right));
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  min-height: 44px;
+  border: 1px solid #657252;
+  border-radius: 999px;
+  background: var(--forest);
   color: var(--gold);
+}
+
+.language-toggle {
+  inset-inline-start: max(.375rem, env(safe-area-inset-left));
+  display: flex;
+  padding: 1px;
+}
+
+.language-toggle button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 .35rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.language-toggle button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--forest);
+}
+
+.word-motion-toggle {
+  inset-inline-end: max(.375rem, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-width: 5.125rem;
+  min-height: 46px;
+  padding-inline: .55rem;
+  font-size: .75rem;
+  font-weight: 600;
 }
 
 .word-motion-toggle input {
@@ -98,6 +144,11 @@ a { color: inherit; }
   pointer-events: none;
 }
 
+.word-motion-label { pointer-events: none; }
+.word-motion-label span:last-child,
+.word-motion-toggle:has(input:checked) .word-motion-label span:first-child { display: none; }
+.word-motion-toggle:has(input:checked) .word-motion-label span:last-child { display: inline; }
+
 .word-motion-toggle input:checked + .word-motion-icon {
   width: 0;
   height: 0;
@@ -118,7 +169,7 @@ a { color: inherit; }
   grid-auto-rows: 1fr;
   overflow: hidden;
   color: var(--white);
-  opacity: .12;
+  opacity: .23;
   font-size: clamp(.8125rem, 1.4vw, 1.375rem);
   font-weight: 550;
   letter-spacing: -.02em;
@@ -130,7 +181,7 @@ a { color: inherit; }
 
 .word-row {
   --row-start: -8%;
-  --drift-duration: 130s;
+  --drift-duration: 240s;
   --drift-direction: normal;
   display: grid;
   align-items: center;
@@ -139,14 +190,11 @@ a { color: inherit; }
 
 .word-row:nth-child(even) {
   --row-start: -18%;
-  --drift-duration: 150s;
+  --drift-duration: 265s;
   --drift-direction: reverse;
 }
 .word-row:nth-child(3) { --row-start: -24%; }
 .word-row:nth-child(4) { --row-start: -5%; }
-.word-row:nth-child(5) { --row-start: -15%; }
-.word-row:nth-child(6) { --row-start: -10%; }
-.word-row:nth-child(7) { --row-start: -3%; }
 
 .word-track {
   display: flex;
@@ -239,6 +287,14 @@ a { color: inherit; }
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
+button.contact-link {
+  width: 100%;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 :is(.contact-link, .instagram-account):has(.contact-sweep) {
   position: relative;
   overflow: hidden;
@@ -276,11 +332,53 @@ a { color: inherit; }
 
 .link-icon { color: #e0e6df; }
 .link-indicator { width: 1.0625rem; height: 1.0625rem; color: var(--muted); }
-.primary-link .link-icon, .primary-link .link-indicator { color: var(--gold); }
+.primary-link :is(.link-icon, .link-indicator, .copy-indicator) { color: var(--gold); }
 .link-status { color: var(--muted); font-size: .75rem; font-weight: 450; }
 
 .link-copy { display: grid; gap: .125rem; min-width: 0; overflow-wrap: anywhere; }
-.link-description { color: var(--muted); font-size: .75rem; font-weight: 400; line-height: 1.15; }
+.link-description { color: #c0c9c0; font-size: .8125rem; font-weight: 400; line-height: 1.25; }
+a[href^="mailto:"] .link-description { -webkit-user-select: text; user-select: text; }
+
+.copy-indicator {
+  position: relative;
+  width: 1.0625rem;
+  height: 1.0625rem;
+  color: var(--muted);
+}
+
+.copy-indicator::before, .copy-indicator::after {
+  position: absolute;
+  width: .65rem;
+  height: .65rem;
+  border: 1px solid;
+  border-radius: 2px;
+  content: "";
+}
+
+.copy-indicator::before { inset: .05rem auto auto .05rem; }
+.copy-indicator::after { inset: auto .05rem .05rem auto; background: var(--surface); }
+.primary-link .copy-indicator::after { background: var(--forest); }
+
+.copy-feedback {
+  position: fixed;
+  z-index: 2;
+  inset-inline: 1rem;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.copy-feedback:not(:empty) {
+  padding: .55rem .8rem;
+  border: 1px solid var(--gold);
+  border-radius: .65rem;
+  background: var(--forest);
+  color: var(--white);
+  font-size: .8125rem;
+  text-align: center;
+}
 
 .instagram-links { display: flex; flex-direction: column; }
 .instagram-links > summary { cursor: pointer; list-style: none; }
@@ -299,43 +397,31 @@ a { color: inherit; }
 .instagram-links[open] .link-chevron { transform: translateY(2px) rotate(225deg); }
 
 .instagram-accounts {
-  gap: 0;
-  margin: .3rem .75rem .65rem 2.7rem;
-  padding-inline-start: .5rem;
+  gap: .25rem;
+  margin: .3rem 0 .65rem 1rem;
+  padding-inline-start: .6rem;
   border-inline-start: 1px solid var(--line);
 }
 
-.instagram-account {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: .5rem;
-  min-height: 44px;
-  padding: .3rem .55rem;
-  font-size: .875rem;
-  font-weight: 550;
-  text-decoration: none;
-}
-
 @media (hover: hover) {
-  .contact-link:hover, .instagram-account:hover { background: var(--surface-hover); border-color: #687368; }
-  a.primary-link:hover { background: #204936; border-color: var(--gold); }
+  .contact-link:hover { background: var(--surface-hover); border-color: #687368; }
+  .primary-link:hover { background: #204936; border-color: var(--gold); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :is(a.contact-link, summary.contact-link, .instagram-account) .link-copy {
+  .contact-link .link-copy {
     transition: transform 180ms ease-out;
   }
-  :is(a.contact-link, summary.contact-link, .instagram-account):hover .link-copy {
+  .contact-link:hover .link-copy {
     transform: translateX(3px);
   }
 }
 @media (pointer: coarse) {
-  :is(a.contact-link, summary.contact-link, .instagram-account):active {
+  .contact-link:active {
     box-shadow: inset 0 0 0 1px var(--gold);
   }
 }
-a.contact-link:active { transform: translateY(1px); }
-:is(a, .instagram-links > summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+:is(a, button).contact-link:active { transform: translateY(1px); }
+:is(a, button, .instagram-links > summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
 .signature-footer {
   --signature-width: 7rem;
@@ -348,20 +434,9 @@ a.contact-link:active { transform: translateY(1px); }
   text-align: center;
 }
 .signature-footer small { font-size: .75rem; line-height: 1.5; }
-.signature-window {
-  --signature-draw-duration: 850ms;
-  width: min(var(--signature-width), 100%);
-}
-
-.signature-window:has(.signature-stroke-mask) { --signature-draw-duration: 1510ms; }
-.signature-window[data-signature-state="hidden"] { visibility: hidden; }
-.signature-window[data-signature-state="hidden"] + small {
-  transform: translateY(calc((var(--signature-width) * var(--signature-height-ratio) + var(--signature-gap)) / -2));
-}
-
 .signature {
   display: block;
-  width: 100%;
+  width: min(var(--signature-width), 100%);
   height: auto;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -372,60 +447,7 @@ a.contact-link:active { transform: translateY(1px); }
   .signature { pointer-events: none; }
 }
 
-.signature-stroke-mask { position: absolute; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .signature-footer small { transition: transform 400ms cubic-bezier(.2, .65, .3, 1); }
-
-  .signature-window[data-signature-state="shown"] {
-    animation: signature-fade 500ms ease calc(var(--signature-draw-duration) + 4s) forwards;
-  }
-
-  .signature[data-revealed="true"] {
-    animation: signature-reveal 850ms cubic-bezier(.35, 0, .25, 1);
-  }
-
-  .signature[data-revealed="true"]:has(+ .signature-stroke-mask) {
-    animation: none;
-    mask-image: var(--signature-mask);
-  }
-
-  .signature[data-revealed="true"] + .signature-stroke-mask .signature-stroke {
-    stroke-dasharray: 1;
-    animation: signature-draw 650ms linear both;
-  }
-
-  .signature[data-revealed="true"] + .signature-stroke-mask .signature-stroke-script {
-    animation-delay: 650ms;
-    animation-duration: 740ms;
-  }
-
-  .signature[data-revealed="true"] + .signature-stroke-mask .signature-stroke-dot {
-    animation: signature-dot 120ms ease-out 1390ms both;
-  }
-}
-
-@keyframes signature-fade {
-  from { opacity: 1; visibility: visible; }
-  to { opacity: 0; visibility: hidden; }
-}
-
-@keyframes signature-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-
-@keyframes signature-dot {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes signature-reveal {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
-}
-
-.appear { animation: appear 360ms ease-out both; }
+.appear { animation: appear 360ms ease-out; }
 @keyframes appear {
   from { opacity: .88; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -461,12 +483,21 @@ a.contact-link:active { transform: translateY(1px); }
 
   .identity {
     min-height: clamp(10rem, calc(100svh - 24.75rem), min(36svh, 20rem));
-    padding: calc(.875rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    padding: calc(3.5rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
       .875rem max(1rem, env(safe-area-inset-left));
   }
 
   .identity-content { gap: .65rem; }
   .identity h1 { margin-top: .15rem; }
+  .role-line { font-size: .75rem; }
+  .role-school { display: block; }
+  .role-divider {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .portrait { width: clamp(5rem, 12svh, 7.25rem); }
 
   .contact-links {
@@ -488,7 +519,8 @@ a.contact-link:active { transform: translateY(1px); }
     border-radius: 0;
     background: transparent;
   }
-  .contact-links > ul > li:nth-child(n + 3) .contact-link {
+  .contact-links > ul > li:nth-child(n + 3) .contact-link:not(.primary-link, .instagram-account),
+  .contact-link.instagram-account {
     border-top: 1px solid var(--line);
   }
   .primary-link {
@@ -502,8 +534,8 @@ a.contact-link:active { transform: translateY(1px); }
   }
 
   .signature-footer {
-    --signature-width: clamp(4.5rem, 11svh, 6rem);
-    --signature-gap: .15rem;
+    --signature-width: clamp(5.5rem, 13svh, 7rem);
+    --signature-gap: .35rem;
     padding-block: clamp(.625rem, 3svh, 1.875rem)
       calc(clamp(.625rem, 2.5svh, 1.5rem) + env(safe-area-inset-bottom));
   }
@@ -518,14 +550,11 @@ a.contact-link:active { transform: translateY(1px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.contact-link, .instagram-account)[data-glowing="true"] {
+  .contact-link[data-glowing="true"] {
     box-shadow: inset 0 0 0 1px var(--gold);
-  }
-  .signature-window[data-signature-state="shown"] {
-    animation: signature-fade 0s linear 4s forwards;
   }
   .word-motion-toggle { display: none; }
   .appear, .word-track, .word-label, .word-separator { animation: none; }
   .contact-link { transition: none; }
-  a.contact-link:active { transform: none; }
+  :is(a, button).contact-link:active { transform: none; }
 }

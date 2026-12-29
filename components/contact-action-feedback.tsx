@@ -12,7 +12,7 @@ export function ContactActionFeedback({ children }: { children: ReactNode }) {
   function playFeedback(event: MouseEvent<HTMLElement>) {
     if (event.defaultPrevented || event.button !== 0 || !(event.target instanceof Element)) return;
 
-    const action = event.target.closest<HTMLElement>("a.contact-link, summary.contact-link, a.instagram-account");
+    const action = event.target.closest<HTMLElement>("a.contact-link, summary.contact-link, button.contact-link");
     const sweep = action?.querySelector(".contact-sweep");
     if (!action || !sweep) return;
     window.clearTimeout(navigationTimer.current);

@@ -1,6 +1,11 @@
+"use client";
+
+import type { Ref } from "react";
+import { actionOrder, cardCopy, type CardLanguage } from "@/content/card-language";
 import { contactCardPath, fullName, identity } from "@/content/identity";
 import { ContactActionFeedback } from "./contact-action-feedback";
 import { SaveContactLink } from "./save-contact-link";
+import { WeChatButton } from "./wechat-button";
 
 const icons = {
   contact: "user-id-linear",
@@ -30,22 +35,23 @@ type LinkButtonProps = {
   description?: string;
   href: string | null;
   icon: IconName;
+  language?: CardLanguage;
 };
 
-function LinkCopy({ label, description }: Pick<LinkButtonProps, "label" | "description">) {
+function LinkCopy({ label, description, language }: Pick<LinkButtonProps, "label" | "description" | "language">) {
   return (
-    <span className="link-copy">
+    <span className="link-copy" lang={language}>
       <span>{label}</span>
       {description && <span className="link-description">{description}</span>}
     </span>
   );
 }
 
-function LinkButton({ label, description, href, icon }: LinkButtonProps) {
+function LinkButton({ label, description, href, icon, language }: LinkButtonProps) {
   const content = (
     <>
       <Icon name={icon} className="link-icon" />
-      <LinkCopy label={label} description={description} />
+      <LinkCopy label={label} description={description} language={language} />
       {href
         ? <Icon name="external" className="link-indicator" />
         : <span className="link-status">Coming soon</span>}
@@ -66,7 +72,7 @@ function LinkButton({ label, description, href, icon }: LinkButtonProps) {
 
 function InstagramLinks() {
   const accounts = [
-    { name: fullName, role: "Photos and edits", url: identity.instagramUrl },
+    { name: fullName, handle: "@thereal_jasian", url: identity.instagramUrl },
     ...identity.instagramOrganizations,
   ];
 
@@ -74,15 +80,16 @@ function InstagramLinks() {
     <details className="instagram-links">
       <summary className="contact-link">
         <Icon name="instagram" className="link-icon" />
-        <LinkCopy label="Instagram" description="Check out my page and the teams I’m part of!" />
+        <LinkCopy label="Instagram" description="My page and the teams I’m part of" />
         <span className="link-chevron" aria-hidden="true" />
         <span className="contact-sweep" aria-hidden="true" />
       </summary>
       <ul className="instagram-accounts">
-        {accounts.map(({ name, role, url }) => (
+        {accounts.map(({ name, handle, url }) => (
           <li key={url}>
-            <a className="instagram-account" href={url}>
-              <LinkCopy label={name} description={role} />
+            <a className="contact-link instagram-account" href={url}>
+              <Icon name="instagram" className="link-icon" />
+              <LinkCopy label={name} description={handle} />
               <Icon name="external" className="link-indicator" />
               <span className="contact-sweep" aria-hidden="true" />
             </a>
@@ -93,24 +100,32 @@ function InstagramLinks() {
   );
 }
 
-export function ContactLinks() {
+export function ContactLinks({ language, listRef }: { language: CardLanguage; listRef: Ref<HTMLUListElement> }) {
+  const copy = cardCopy[language];
+  const actions = {
+    save: (
+      <SaveContactLink
+        href={contactCardPath}
+        icon={<Icon name="contact" className="link-icon" />}
+        indicator={<Icon name="download" className="link-indicator" />}
+        language={language}
+        primary={language !== "zh"}
+      />
+    ),
+    portfolio: <LinkButton icon="portfolio" label={copy.portfolio} description={copy.portfolioSubtitle} href={identity.portfolioUrl} language={language} />,
+    linkedIn: <LinkButton icon="linkedIn" label="LinkedIn" description="Expanding your network? Here I am!" href={identity.linkedInUrl} />,
+    email: <LinkButton icon="email" label={copy.email} description={identity.email} href={`mailto:${identity.email}`} language={language} />,
+    instagram: <InstagramLinks />,
+    line: identity.vCard.lineUrl && <LinkButton icon="line" label={copy.line} description={copy.lineSubtitle} href={identity.vCard.lineUrl} language={language} />,
+    wechat: <WeChatButton icon={<Icon name="line" className="link-icon" />} language={language} primary={language === "zh"} />,
+  };
+
   return (
     <ContactActionFeedback>
-      <ul>
-        <li>
-          <SaveContactLink
-            href={contactCardPath}
-            icon={<Icon name="contact" className="link-icon" />}
-            indicator={<Icon name="download" className="link-indicator" />}
-          />
-        </li>
-        <li><LinkButton icon="portfolio" label="Portfolio" description="Here’s what I’ve worked on!" href={identity.portfolioUrl} /></li>
-        <li><LinkButton icon="linkedIn" label="LinkedIn" description="Expanding your network? Here I am!" href={identity.linkedInUrl} /></li>
-        <li><LinkButton icon="email" label="Email" description="Need to contact me? Email me!" href={`mailto:${identity.email}`} /></li>
-        <li><InstagramLinks /></li>
-        {identity.vCard.lineUrl && (
-          <li><LinkButton icon="line" label="Add Friend on LINE" description="Say hi or send me a message." href={identity.vCard.lineUrl} /></li>
-        )}
+      <ul ref={listRef}>
+        {actionOrder[language].map(action => actions[action] && (
+          <li key={action}>{actions[action]}</li>
+        ))}
       </ul>
     </ContactActionFeedback>
   );

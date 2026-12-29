@@ -25,7 +25,7 @@ Edit [content/identity.ts](content/identity.ts) and rebuild or redeploy.
 - Edit the `wordWall` rows to update the floating words. Each row drifts horizontally after the entrance, with spacing that keeps the same word from appearing at both edges.
 - Set `websiteUrl` or `SITE_URL` to the permanent public HTTPS homepage. The Vercel production project domain is the fallback. The canonical URL, sitemap, and vCard share this value. The vCard omits the website field when an origin is unavailable.
 
-The CSS animation honors reduced-motion settings. The vCard and social image are generated at build time, and the page revalidates daily to refresh the copyright year. Icon credits are in [public/icons/CREDITS.txt](public/icons/CREDITS.txt).
+The CSS animation honors reduced-motion settings. The vCard and social image are generated at build time, and the page revalidates daily. Icon credits are in [public/icons/CREDITS.txt](public/icons/CREDITS.txt).
 
 ## Previous portfolio
 

@@ -38,6 +38,9 @@ export async function GET() {
     "VERSION:3.0",
     `N:${escapeText(identity.familyName)};${escapeText(identity.givenName)};;;`,
     `FN:${escapeText(fullName)}`,
+    `TITLE:${escapeText("GEA President")}`,
+    `ORG:${escapeText("Livermore High School")}`,
+    `NOTE:${escapeText(`GEA President · Pillars of Tech Vice President · WeChat: ${identity.weChatId}`)}`,
     ...labeledField("item1", `EMAIL;TYPE=INTERNET:${escapeText(identity.email)}`, "Email"),
     ...labeledField("item2", `ADR:;;;${escapeText(city)};${escapeText(region)};;${escapeText(country)}`, "Location"),
   ];

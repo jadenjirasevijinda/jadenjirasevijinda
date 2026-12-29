@@ -1,30 +1,32 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { cardCopy, type CardLanguage } from "@/content/card-language";
 
 type SaveContactLinkProps = {
   href: string;
   icon: ReactNode;
   indicator: ReactNode;
+  language: CardLanguage;
+  primary: boolean;
 };
 
-export function SaveContactLink({ href, icon, indicator }: SaveContactLinkProps) {
+export function SaveContactLink({ href, icon, indicator, language, primary }: SaveContactLinkProps) {
   const [opened, setOpened] = useState(false);
-  const descriptionId = useId();
+  const copy = cardCopy[language];
 
   return (
     <a
-      className="contact-link primary-link"
+      className={primary ? "contact-link primary-link" : "contact-link"}
       href={href}
-      aria-label="Save Contact"
-      aria-describedby={descriptionId}
+      lang={language}
       onClick={() => setOpened(true)}
     >
       {icon}
       <span className="link-copy">
-        <span>Save Contact</span>
-        <span className="link-description" id={descriptionId} role="status">
-          {opened ? "Open the card to add me." : "Download my contact card."}
+        <span>{copy.save}</span>
+        <span className="link-description" role="status">
+          {opened ? copy.saveOpened : copy.saveSubtitle}
         </span>
       </span>
       {indicator}
