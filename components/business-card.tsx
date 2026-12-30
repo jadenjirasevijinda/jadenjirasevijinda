@@ -35,7 +35,7 @@ export function BusinessCard() {
   const [selectedLanguage, setSelectedLanguage] = useState<CardLanguage>();
   const language = selectedLanguage ?? initialLanguage;
   const listRef = useRef<HTMLUListElement>(null);
-  const positions = useRef<Map<Element, number> | null>(null);
+  const positions = useRef<Map<Element, DOMRect> | null>(null);
 
   function selectLanguage(nextLanguage: CardLanguage) {
     try {
@@ -47,7 +47,7 @@ export function BusinessCard() {
 
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && listRef.current) {
       positions.current = new Map(
-        Array.from(listRef.current.children, row => [row, row.getBoundingClientRect().top]),
+        Array.from(listRef.current.children, row => [row, row.getBoundingClientRect()]),
       );
     }
     setSelectedLanguage(nextLanguage);
@@ -61,15 +61,15 @@ export function BusinessCard() {
     for (const row of previousPositions.keys()) {
       row.getAnimations().forEach(animation => animation.cancel());
     }
-    const moves = Array.from(previousPositions, ([row, top]) => ({
-      row,
-      distance: top - row.getBoundingClientRect().top,
-    }));
+    const moves = Array.from(previousPositions, ([row, before]) => {
+      const after = row.getBoundingClientRect();
+      return { row, x: before.left - after.left, y: before.top - after.top };
+    });
 
-    for (const { row, distance } of moves) {
-      if (distance) {
+    for (const { row, x, y } of moves) {
+      if (x || y) {
         row.animate(
-          [{ transform: `translateY(${distance}px)` }, { transform: "translateY(0)" }],
+          [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
           { duration: 320, easing: "cubic-bezier(.2, .75, .25, 1)" },
         );
       }

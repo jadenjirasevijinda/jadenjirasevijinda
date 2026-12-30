@@ -1,6 +1,6 @@
 "use client";
 
-import type { Ref } from "react";
+import { useId, useRef, useSyncExternalStore, type Ref } from "react";
 import { actionOrder, cardCopy, type CardLanguage } from "@/content/card-language";
 import { contactCardPath, fullName, identity } from "@/content/identity";
 import { ContactActionFeedback } from "./contact-action-feedback";
@@ -70,32 +70,72 @@ function LinkButton({ label, description, href, icon, language }: LinkButtonProp
   );
 }
 
+const instagramAccounts = [
+  { name: fullName, handle: "@thereal_jasian", url: identity.instagramUrl },
+  ...identity.instagramOrganizations,
+];
+
+function InstagramAccounts() {
+  return (
+    <ul className="instagram-accounts">
+      {instagramAccounts.map(({ name, handle, url }) => (
+        <li key={url}>
+          <a className="contact-link instagram-account" href={url}>
+            <Icon name="instagram" className="link-icon" />
+            <LinkCopy label={name} description={handle} />
+            <Icon name="external" className="link-indicator" />
+            <span className="contact-sweep" aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const phoneLayout = "(max-width: 40rem), (max-width: 64rem) and (max-height: 32rem) and (orientation: landscape)";
+
+function subscribeToPhoneLayout(callback: () => void) {
+  const query = window.matchMedia(phoneLayout);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+
 function InstagramLinks() {
-  const accounts = [
-    { name: fullName, handle: "@thereal_jasian", url: identity.instagramUrl },
-    ...identity.instagramOrganizations,
-  ];
+  const phone = useSyncExternalStore(subscribeToPhoneLayout, () => window.matchMedia(phoneLayout).matches, () => false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
+  const trigger = (
+    <>
+      <Icon name="instagram" className="link-icon" />
+      <LinkCopy label="Instagram" description="My page and the teams I’m part of" />
+      <span className="link-chevron" aria-hidden="true" />
+      <span className="contact-sweep" aria-hidden="true" />
+    </>
+  );
+
+  if (phone) {
+    return (
+      <>
+        <button type="button" className="contact-link" aria-haspopup="dialog" onClick={() => dialogRef.current?.showModal()}>
+          {trigger}
+        </button>
+        <dialog ref={dialogRef} className="instagram-dialog" aria-labelledby={headingId}>
+          <div className="instagram-dialog-header">
+            <h2 id={headingId}>Instagram</h2>
+            <form method="dialog">
+              <button type="submit">Close</button>
+            </form>
+          </div>
+          <InstagramAccounts />
+        </dialog>
+      </>
+    );
+  }
 
   return (
     <details className="instagram-links">
-      <summary className="contact-link">
-        <Icon name="instagram" className="link-icon" />
-        <LinkCopy label="Instagram" description="My page and the teams I’m part of" />
-        <span className="link-chevron" aria-hidden="true" />
-        <span className="contact-sweep" aria-hidden="true" />
-      </summary>
-      <ul className="instagram-accounts">
-        {accounts.map(({ name, handle, url }) => (
-          <li key={url}>
-            <a className="contact-link instagram-account" href={url}>
-              <Icon name="instagram" className="link-icon" />
-              <LinkCopy label={name} description={handle} />
-              <Icon name="external" className="link-indicator" />
-              <span className="contact-sweep" aria-hidden="true" />
-            </a>
-          </li>
-        ))}
-      </ul>
+      <summary className="contact-link">{trigger}</summary>
+      <InstagramAccounts />
     </details>
   );
 }

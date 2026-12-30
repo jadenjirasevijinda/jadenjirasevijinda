@@ -403,6 +403,43 @@ a[href^="mailto:"] .link-description { -webkit-user-select: text; user-select: t
   border-inline-start: 1px solid var(--line);
 }
 
+.instagram-dialog {
+  width: min(25rem, calc(100% - 2rem));
+  max-height: calc(100svh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: .75rem;
+  border: 1px solid var(--gold);
+  border-radius: .75rem;
+  background: var(--onyx);
+  color: var(--white);
+}
+
+.instagram-dialog::backdrop { background: #0009; }
+
+.instagram-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .25rem;
+}
+
+.instagram-dialog-header h2 { margin: 0; font-size: 1rem; }
+
+.instagram-dialog-header button {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: .65rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--forest);
+  color: var(--gold);
+  font: inherit;
+  font-size: .8125rem;
+  cursor: pointer;
+}
+
+.instagram-dialog .instagram-accounts { margin: 0; padding: 0; border: 0; }
+
 @media (hover: hover) {
   .contact-link:hover { background: var(--surface-hover); border-color: #687368; }
   .primary-link:hover { background: #204936; border-color: var(--gold); }
@@ -468,7 +505,7 @@ a[href^="mailto:"] .link-description { -webkit-user-select: text; user-select: t
   .name-rule { width: 3rem; }
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 40rem), (max-width: 64rem) and (max-height: 32rem) and (orientation: landscape) {
   .business-card {
     display: flex;
     flex-direction: column;
@@ -482,12 +519,12 @@ a[href^="mailto:"] .link-description { -webkit-user-select: text; user-select: t
   }
 
   .identity {
-    min-height: clamp(10rem, calc(100svh - 24.75rem), min(36svh, 20rem));
-    padding: calc(3.5rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
-      .875rem max(1rem, env(safe-area-inset-left));
+    min-height: min(31svh, 19rem);
+    padding: calc(3.25rem + env(safe-area-inset-top)) max(.875rem, env(safe-area-inset-right))
+      .5rem max(.875rem, env(safe-area-inset-left));
   }
 
-  .identity-content { gap: .65rem; }
+  .identity-content { gap: clamp(.25rem, 1svh, .65rem); }
   .identity h1 { margin-top: .15rem; }
   .role-line { font-size: .75rem; }
   .role-school { display: block; }
@@ -498,21 +535,21 @@ a[href^="mailto:"] .link-description { -webkit-user-select: text; user-select: t
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .portrait { width: clamp(5rem, 12svh, 7.25rem); }
+  .portrait { width: clamp(3.75rem, 11svh, 6.75rem); }
 
   .contact-links {
     display: flex;
     flex: 1;
     flex-direction: column;
-    padding: clamp(.75rem, 2svh, 1.25rem) max(1rem, env(safe-area-inset-right)) 0
+    padding: clamp(.25rem, 1.2svh, .75rem) max(1rem, env(safe-area-inset-right)) 0
       max(1rem, env(safe-area-inset-left));
   }
 
   .contact-links > ul { flex: 1; gap: 0; }
   .contact-links > ul > li { display: grid; }
   .contact-link {
-    min-height: clamp(44px, 6.5svh, 4rem);
-    padding-block: .25rem;
+    min-height: clamp(44px, 6svh, 3.75rem);
+    padding-block: .125rem;
   }
   .contact-link:not(.primary-link) {
     border: 0;
@@ -524,9 +561,8 @@ a[href^="mailto:"] .link-description { -webkit-user-select: text; user-select: t
     border-top: 1px solid var(--line);
   }
   .primary-link {
-    min-height: clamp(48px, 7svh, 4.25rem);
-    align-self: center;
-    margin-bottom: clamp(.25rem, 1svh, .75rem);
+    min-height: clamp(44px, 6.5svh, 4rem);
+    margin-bottom: clamp(.125rem, .55svh, .5rem);
   }
 
   @media (hover: hover) {
@@ -534,12 +570,139 @@ a[href^="mailto:"] .link-description { -webkit-user-select: text; user-select: t
   }
 
   .signature-footer {
-    --signature-width: clamp(5.5rem, 13svh, 7rem);
-    --signature-gap: .35rem;
-    padding-block: clamp(.625rem, 3svh, 1.875rem)
-      calc(clamp(.625rem, 2.5svh, 1.5rem) + env(safe-area-inset-bottom));
+    --signature-width: clamp(4.625rem, 11.5svh, 6.5rem);
+    --signature-gap: .25rem;
+    padding-block: clamp(.25rem, 1.25svh, .875rem)
+      calc(clamp(.25rem, 1.25svh, .875rem) + env(safe-area-inset-bottom));
   }
 
+}
+
+@media (max-width: 40rem) and (max-height: 39rem) {
+  .identity { min-height: 0; }
+
+  .identity-content {
+    grid-template-columns: clamp(2.625rem, 13vw, 4.125rem) minmax(0, 1fr);
+    grid-template-areas: "portrait name" "portrait role" "portrait rule";
+    column-gap: .75rem;
+    max-width: 26rem;
+  }
+
+  .portrait { grid-area: portrait; width: 100%; align-self: center; }
+  .identity h1 { grid-area: name; font-size: clamp(1.15rem, 7vw, 1.75rem); }
+  .role-line { grid-area: role; font-size: .6875rem; }
+  .name-rule { grid-area: rule; }
+}
+
+@media (max-width: 40rem) and (max-height: 35rem),
+  (max-width: 64rem) and (max-height: 32rem) and (orientation: landscape) {
+  .contact-links > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .25rem .375rem;
+  }
+
+  .contact-links > ul > li > .contact-link {
+    grid-template-columns: 1.125rem minmax(0, 1fr);
+    align-content: center;
+    gap: .0625rem .375rem;
+    padding: .125rem .35rem;
+    margin: 0;
+    font-size: .875rem;
+  }
+
+  .contact-links > ul > li > .contact-link > .link-icon { grid-area: 1 / 1; width: 1.125rem; height: 1.125rem; }
+  .contact-links > ul > li > .contact-link .link-copy { display: contents; }
+  .contact-links > ul > li > .contact-link .link-copy > span:first-child {
+    grid-area: 1 / 2;
+    overflow-wrap: anywhere;
+  }
+  .contact-links > ul > li > .contact-link .link-description {
+    grid-area: 2 / 1 / 3 / -1;
+    overflow-wrap: anywhere;
+    font-size: .75rem;
+  }
+  .contact-links > ul > li > .contact-link > :is(.link-indicator, .link-chevron, .copy-indicator) { display: none; }
+}
+
+@media (max-width: 26.99rem) and (max-height: 27rem) {
+  .identity {
+    padding: calc(3.25rem + env(safe-area-inset-top)) max(.625rem, env(safe-area-inset-right))
+      .25rem max(.625rem, env(safe-area-inset-left));
+  }
+
+  .identity-content {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: .2rem .5rem;
+  }
+
+  .role-line { font-size: clamp(.5625rem, 3.57vw, .65rem); }
+  .contact-links {
+    padding-inline: max(.625rem, env(safe-area-inset-left)) max(.625rem, env(safe-area-inset-right));
+  }
+
+  .contact-links > ul { gap: .125rem .25rem; }
+  .contact-links > ul > li > .contact-link { font-size: .8125rem; }
+  .contact-links > ul > li > .contact-link .link-description { font-size: .6875rem; }
+
+  .signature-footer {
+    --signature-width: 3.25rem;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: .5rem;
+  }
+}
+
+@media (max-width: 19rem) and (max-height: 26rem) {
+  .identity-content {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "role" "rule";
+  }
+
+  .portrait {
+    position: absolute;
+    inset-block-start: -2.5rem;
+    inset-inline-end: 5.25rem;
+    width: 1.9rem;
+    outline-offset: 2px;
+  }
+
+  .contact-links > ul > li > .contact-link {
+    grid-template-columns: .75rem minmax(0, 1fr);
+    column-gap: .125rem;
+    padding-inline: .1875rem;
+    font-size: .75rem;
+  }
+
+  .contact-links > ul > li > .contact-link > .link-icon { width: .75rem; height: .75rem; }
+
+  .signature-footer {
+    --signature-width: 2.625rem;
+    padding-block: .125rem calc(.125rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 27rem) and (max-width: 64rem) and (max-height: 32rem) and (orientation: landscape) {
+  .business-card {
+    display: grid;
+    grid-template: "identity actions" 1fr "footer actions" auto / minmax(12rem, 38%) minmax(0, 1fr);
+  }
+
+  .business-card main { display: contents; }
+  .identity { grid-area: identity; min-height: 0; }
+  .identity-content { grid-template: none; }
+  .identity-content > * { grid-area: auto; }
+  .portrait { width: clamp(2.75rem, 17svh, 5rem); }
+  .identity h1 { font-size: clamp(1.05rem, 3.5vw, 1.5rem); }
+  .role-line { min-height: 4.2em; font-size: .6875rem; }
+  .contact-links { grid-area: actions; align-self: center; padding-block: .375rem; }
+  .signature-footer { grid-area: footer; --signature-width: 4.5rem; }
+}
+
+@media (min-width: 27rem) and (max-width: 39rem) and (max-height: 32rem) and (orientation: landscape) {
+  .word-motion-toggle { min-width: 46px; }
+  .word-motion-label { display: none; }
 }
 
 @media (max-width: 22rem) {
