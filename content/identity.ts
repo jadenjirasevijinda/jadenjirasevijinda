@@ -20,7 +20,6 @@ type Identity = {
     phoneNumber: string | null;
     lineUrl: string | null;
   };
-  wordWall: readonly (readonly string[])[];
 };
 
 export const identity: Identity = {
@@ -52,13 +51,13 @@ export const identity: Identity = {
     phoneNumber: "+14157354077",
     lineUrl: "https://line.me/ti/p/kZacZfovMx",
   },
-  wordWall: [
-    ["GEA President", "Certified Revit User"],
-    ["3D Printing", "Photography"],
-    ["Public Speaking", "Fusion 360"],
-    ["Videography", "Thai · English · Chinese"],
-  ],
 };
 
 export const fullName = `${identity.givenName} ${identity.familyName}`;
+export const displayNames = {
+  en: fullName,
+  th: "เจเด้น จิระเสวีจินดา",
+  zh: "周悠杰",
+};
+export const publicCardUrl = "https://jadenjirasevijinda.vercel.app";
 export const contactCardPath = "/jaden-jirasevijinda.vcf";

@@ -1,100 +1,122 @@
-import { Fragment } from "react";
-import type { CSSProperties } from "react";
-import { languageOptions, type CardLanguage } from "@/content/card-language";
-import { fullName, identity } from "@/content/identity";
-
-const entrances = [
-  "translate3d(-180px, 0, 0)",
-  "translate3d(180px, 0, 0)",
-  "translate3d(0, -125px, 0)",
-  "translate3d(0, 125px, 0)",
-  "translate3d(0, 0, -260px)",
-  "translate3d(0, 0, 160px) scale(.82)",
-];
-
-function AnimatedWordWall() {
-  return (
-    <div className="word-wall" aria-hidden="true">
-      {identity.wordWall.map((words, rowIndex) => (
-        <div className="word-row" key={rowIndex}>
-          <div className="word-track">
-            {[0, 1, 2].map(copy => (
-              <div className="word-group" key={copy}>
-                <div className="word-cycle-floor">
-                  {words.map(word => <span key={word}>{word}</span>)}
-                </div>
-                <div className="word-group-labels">
-                  {words.map((word, wordIndex) => {
-                    const style = {
-                      "--word-entrance": entrances[(wordIndex + rowIndex * 2) % entrances.length],
-                      "--entrance-delay": `${rowIndex * 25 + wordIndex / words.length * 140}ms`,
-                    } as CSSProperties;
-
-                    return (
-                      <Fragment key={word}>
-                        <span className="word-position" style={style}>
-                          <span className="word-label">{word}</span>
-                        </span>
-                        <span className="word-separator">•</span>
-                      </Fragment>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
+import { useEffect, useId, useRef, useState } from "react";
+import { cardCopy, cardSkills, languageOptions, type CardLanguage } from "@/content/card-language";
+import { displayNames, fullName, identity } from "@/content/identity";
 
 type ProfileHeaderProps = {
   language: CardLanguage;
-  role: string;
   onSelectLanguage: (language: CardLanguage) => void;
 };
 
-export function ProfileHeader({ language, role, onSelectLanguage }: ProfileHeaderProps) {
-  const schoolDivider = role.lastIndexOf(" · ");
+function LanguagePicker({ language, onSelectLanguage }: ProfileHeaderProps) {
+  const [open, setOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionsId = useId();
+  const groupLabel = cardCopy[language].language;
+  const current = languageOptions.find(option => option.code === language)!;
+
+  useEffect(() => {
+    if (!open) return;
+
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !pickerRef.current?.contains(event.target)) setOpen(false);
+    }
+
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [open]);
+
+  function closeAndFocus() {
+    triggerRef.current?.focus({ preventScroll: true });
+    setOpen(false);
+  }
 
   return (
-    <header className="identity">
-      <div className="language-toggle" role="group" aria-label="Language">
+    <div
+      ref={pickerRef}
+      className="language-picker"
+      onBlur={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={event => {
+        if (!open || event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeAndFocus();
+      }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        className="language-trigger"
+        aria-label={`${groupLabel} · ${current.label}`}
+        aria-expanded={open}
+        aria-controls={optionsId}
+        onClick={() => setOpen(!open)}
+      >
+        {current.label}
+        <span className="language-chevron" aria-hidden="true" />
+      </button>
+      <div className="language-options" id={optionsId} role="group" aria-label={groupLabel} hidden={!open}>
         {languageOptions.map(({ code, label }) => (
-          <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => onSelectLanguage(code)}>
+          <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => {
+            onSelectLanguage(code);
+            closeAndFocus();
+          }}>
             {label}
           </button>
         ))}
       </div>
-      <label className="word-motion-toggle" title="Pause or resume background animation">
-        <input type="checkbox" aria-label="Pause background animation" />
-        <span className="word-motion-icon" aria-hidden="true" />
-        <span className="word-motion-label" aria-hidden="true">
-          <span>Pause</span>
-          <span>Resume</span>
-        </span>
-      </label>
-      <AnimatedWordWall />
-      <div className="identity-content appear">
-        {/* The portrait is a small, pre-optimized asset. */}
+    </div>
+  );
+}
+
+export function ProfileHeader({ language, onSelectLanguage }: ProfileHeaderProps) {
+  const copy = cardCopy[language];
+  const skills = cardSkills[language];
+  const skillsRailId = useId();
+  const [firstRole, secondRole, school] = copy.role.split(" · ");
+
+  return (
+    <header className="identity" lang={language}>
+      <div className="header-toolbar">
+        <LanguagePicker language={language} onSelectLanguage={onSelectLanguage} />
+      </div>
+      <div className="identity-content">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className="portrait"
           src={identity.photo.src}
           alt={identity.photo.alt}
-          width={144}
-          height={144}
+          width={84}
+          height={84}
           fetchPriority="high"
         />
-        <h1>{fullName}</h1>
-        <p className="role-line" lang={language}>
-          {role.slice(0, schoolDivider)}
-          <span className="role-divider">{" · "}</span>
-          <span className="role-school">{role.slice(schoolDivider + 3)}</span>
+        <h1>{displayNames[language]}</h1>
+        {language !== "en" && <p className="profile-secondary-name" lang="en">{fullName}</p>}
+        <p className="role-line">
+          {firstRole} · {secondRole}<span className="role-divider"> · </span>
+          <span className="role-school">{school}</span>
         </p>
         <span className="name-rule" aria-hidden="true" />
+        <section className="profile-skills">
+          <div>
+            <h2>{skills.highlights}</h2>
+            <p>{skills.description}</p>
+          </div>
+          <SkillList items={skills.items} />
+        </section>
+      </div>
+      <div className="skills-rail">
+        <span id={skillsRailId}>{skills.title}</span>
+        <div className="skills-scroll" role="region" aria-labelledby={skillsRailId} tabIndex={0}>
+          <SkillList items={skills.items} />
+        </div>
       </div>
     </header>
   );
+}
+
+function SkillList({ items }: { items: readonly string[] }) {
+  return <ul>{items.map(skill => <li key={skill}>{skill}</li>)}</ul>;
 }

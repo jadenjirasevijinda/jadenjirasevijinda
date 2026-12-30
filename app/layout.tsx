@@ -1,28 +1,29 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
-import { fullName, identity } from "@/content/identity";
+import { cardCopy } from "@/content/card-language";
+import { fullName, publicCardUrl } from "@/content/identity";
 import { homepageUrl, palette } from "@/lib/site";
 import "./globals.css";
 
 const previewHost = process.env.VERCEL_URL;
+const cardUrl = homepageUrl ?? new URL(publicCardUrl);
 
 export const metadata: Metadata = {
-  metadataBase: homepageUrl ?? new URL(previewHost ? `https://${previewHost}` : "http://127.0.0.1:3000"),
+  metadataBase: homepageUrl ?? new URL(previewHost ? `https://${previewHost}` : publicCardUrl),
   title: fullName,
-  description: identity.description,
-  alternates: homepageUrl && { canonical: homepageUrl },
+  description: cardCopy.en.role,
+  alternates: { canonical: cardUrl },
   openGraph: {
     type: "website",
     title: fullName,
-    description: identity.description,
-    url: homepageUrl,
-    images: [{ url: "/social-preview.png", width: 1200, height: 630, alt: fullName }],
+    description: cardCopy.en.role,
+    url: cardUrl,
   },
   twitter: {
     card: "summary_large_image",
     title: fullName,
-    description: identity.description,
-    images: ["/social-preview.png"],
+    description: cardCopy.en.role,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: fullName }],
   },
 };
 

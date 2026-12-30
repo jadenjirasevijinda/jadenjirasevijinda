@@ -1,13 +1,16 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { cardCopy, type CardLanguage } from "@/content/card-language";
 import { ContactLinks } from "./contact-links";
 import { ProfileHeader } from "./profile-header";
 
 const languageKey = "business-card-language";
+const desktopViewKey = "business-card-desktop-view";
+const desktopViews = ["website", "card"] as const;
+type DesktopView = (typeof desktopViews)[number];
 
-function subscribeToLanguage(callback: () => void) {
+function subscribeToPreferences(callback: () => void) {
   window.addEventListener("languagechange", callback);
   window.addEventListener("storage", callback);
   return () => {
@@ -30,12 +33,28 @@ function browserLanguage(): CardLanguage {
 
 const serverLanguage = () => "en" as const;
 
-export function BusinessCard() {
-  const initialLanguage = useSyncExternalStore(subscribeToLanguage, browserLanguage, serverLanguage);
+const defaultView = () => "website" as const;
+
+function browserView(): DesktopView {
+  try {
+    return localStorage.getItem(desktopViewKey) === "card" ? "card" : defaultView();
+  } catch {
+    return defaultView();
+  }
+}
+
+export function BusinessCard({ footer }: { footer: ReactNode }) {
+  const initialLanguage = useSyncExternalStore(subscribeToPreferences, browserLanguage, serverLanguage);
+  const initialView = useSyncExternalStore(subscribeToPreferences, browserView, defaultView);
   const [selectedLanguage, setSelectedLanguage] = useState<CardLanguage>();
+  const [selectedView, setSelectedView] = useState<DesktopView>();
   const language = selectedLanguage ?? initialLanguage;
-  const listRef = useRef<HTMLUListElement>(null);
-  const positions = useRef<Map<Element, DOMRect> | null>(null);
+  const view = selectedView ?? initialView;
+  const copy = cardCopy[language];
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   function selectLanguage(nextLanguage: CardLanguage) {
     try {
@@ -43,43 +62,32 @@ export function BusinessCard() {
     } catch {
       // Keep the choice for the current page when storage is unavailable.
     }
-    if (nextLanguage === language) return;
-
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && listRef.current) {
-      positions.current = new Map(
-        Array.from(listRef.current.children, row => [row, row.getBoundingClientRect()]),
-      );
-    }
     setSelectedLanguage(nextLanguage);
   }
 
-  useLayoutEffect(() => {
-    const previousPositions = positions.current;
-    positions.current = null;
-    if (!previousPositions) return;
-
-    for (const row of previousPositions.keys()) {
-      row.getAnimations().forEach(animation => animation.cancel());
+  function selectView(nextView: DesktopView) {
+    try {
+      localStorage.setItem(desktopViewKey, nextView);
+    } catch {
+      // Keep the choice in memory if storage is unavailable.
     }
-    const moves = Array.from(previousPositions, ([row, before]) => {
-      const after = row.getBoundingClientRect();
-      return { row, x: before.left - after.left, y: before.top - after.top };
-    });
-
-    for (const { row, x, y } of moves) {
-      if (x || y) {
-        row.animate(
-          [{ transform: `translate(${x}px, ${y}px)` }, { transform: "translate(0, 0)" }],
-          { duration: 320, easing: "cubic-bezier(.2, .75, .25, 1)" },
-        );
-      }
-    }
-  }, [language]);
+    setSelectedView(nextView);
+  }
 
   return (
-    <>
-      <ProfileHeader language={language} role={cardCopy[language].role} onSelectLanguage={selectLanguage} />
-      <ContactLinks language={language} listRef={listRef} />
-    </>
+    <div className="business-card" data-desktop-view={view}>
+      <div className="desktop-view-switch" role="group" aria-label={copy.view}>
+        {desktopViews.map(option => (
+          <button key={option} type="button" aria-pressed={view === option} onClick={() => selectView(option)}>
+            {copy[option]}
+          </button>
+        ))}
+      </div>
+      <main className="card-main">
+        <ProfileHeader language={language} onSelectLanguage={selectLanguage} />
+        <ContactLinks language={language} />
+      </main>
+      {footer}
+    </div>
   );
 }

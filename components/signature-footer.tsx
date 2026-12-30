@@ -11,7 +11,7 @@ export function SignatureFooter() {
           {...signature}
           className="signature"
           alt="Jaden Jirasevijinda signature"
-          sizes="112px"
+          sizes="(min-width: 60rem) 112px, 82px"
         />
       )}
       <small>© 2026 {fullName}</small>

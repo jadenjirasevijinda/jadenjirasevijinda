@@ -1,72 +1,64 @@
-"use client";
-
-import { useId, useRef, useSyncExternalStore, type Ref } from "react";
-import { actionOrder, cardCopy, type CardLanguage } from "@/content/card-language";
-import { contactCardPath, fullName, identity } from "@/content/identity";
-import { ContactActionFeedback } from "./contact-action-feedback";
-import { SaveContactLink } from "./save-contact-link";
-import { WeChatButton } from "./wechat-button";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { cardCopy, contactOrder, type CardLanguage } from "@/content/card-language";
+import { contactCardPath, displayNames, fullName, identity, publicCardUrl } from "@/content/identity";
+import { BottomSheet, openSheet } from "./bottom-sheet";
 
 const icons = {
-  contact: "user-id-linear",
+  save: "user-id-linear",
   portfolio: "folder-linear",
   linkedIn: "brand-linkedin",
   email: "letter-linear",
   instagram: "brand-instagram",
-  line: "chat-round-dots-linear",
+  chat: "chat-round-dots-linear",
   download: "download-minimalistic-linear",
+  share: "share",
   external: "arrow-right-up-linear",
 } as const;
 
 type IconName = keyof typeof icons;
 
-function Icon({ name, className }: { name: IconName; className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={className}
-      style={{ maskImage: `url("/icons/${icons[name]}.svg")`, WebkitMaskImage: `url("/icons/${icons[name]}.svg")` }}
-    />
-  );
+function Icon({ name, className }: { name: IconName; className: string }) {
+  const mask = `url("/icons/${icons[name]}.svg")`;
+  return <span aria-hidden="true" className={className} style={{ maskImage: mask, WebkitMaskImage: mask }} />;
 }
 
-type LinkButtonProps = {
+type ActionProps = {
   label: string;
-  description?: string;
-  href: string | null;
+  description: ReactNode;
   icon: IconName;
-  language?: CardLanguage;
+  href?: string | null;
+  download?: boolean;
+  className?: string;
+  indicator?: ReactNode;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+  opensSheet?: boolean;
 };
 
-function LinkCopy({ label, description, language }: Pick<LinkButtonProps, "label" | "description" | "language">) {
-  return (
-    <span className="link-copy" lang={language}>
-      <span>{label}</span>
-      {description && <span className="link-description">{description}</span>}
-    </span>
-  );
-}
-
-function LinkButton({ label, description, href, icon, language }: LinkButtonProps) {
-  const content = (
+function Action({ label, description, icon, href, download, className, indicator, onClick, opensSheet }: ActionProps) {
+  const classes = className ? `contact-link ${className}` : "contact-link";
+  const tile = className === "contact-tile";
+  const title = <span className="link-title">{label}</span>;
+  const subtitle = <span className="link-description">{description}</span>;
+  const symbol = <Icon name={icon} className="link-icon" />;
+  const content = tile ? (
     <>
-      <Icon name={icon} className="link-icon" />
-      <LinkCopy label={label} description={description} language={language} />
-      {href
-        ? <Icon name="external" className="link-indicator" />
-        : <span className="link-status">Coming soon</span>}
+      <span className="tile-heading">{symbol}{title}{indicator}</span>
+      {subtitle}
+    </>
+  ) : (
+    <>
+      {symbol}
+      <span className="link-copy">{title}{subtitle}</span>
+      {indicator}
     </>
   );
 
-  if (!href) {
-    return <span className="contact-link unavailable" role="link" aria-disabled="true">{content}</span>;
-  }
+  if (href) return <a className={classes} href={href} download={download}>{content}</a>;
 
   return (
-    <a className="contact-link" href={href}>
+    <button type="button" className={classes} onClick={onClick} disabled={!onClick} aria-haspopup={opensSheet ? "dialog" : undefined}>
       {content}
-      <span className="contact-sweep" aria-hidden="true" />
-    </a>
+    </button>
   );
 }
 
@@ -75,98 +67,153 @@ const instagramAccounts = [
   ...identity.instagramOrganizations,
 ];
 
-function InstagramAccounts() {
-  return (
-    <ul className="instagram-accounts">
-      {instagramAccounts.map(({ name, handle, url }) => (
-        <li key={url}>
-          <a className="contact-link instagram-account" href={url}>
-            <Icon name="instagram" className="link-icon" />
-            <LinkCopy label={name} description={handle} />
-            <Icon name="external" className="link-indicator" />
-            <span className="contact-sweep" aria-hidden="true" />
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const [emailName, emailDomain] = identity.email.split("@");
+type CopyConfirmation = "copied" | "emailCopied" | "linkCopied";
+type CopyFeedback = { status: CopyConfirmation } | { status: "manual"; value: string };
 
-const phoneLayout = "(max-width: 40rem), (max-width: 64rem) and (max-height: 32rem) and (orientation: landscape)";
-
-function subscribeToPhoneLayout(callback: () => void) {
-  const query = window.matchMedia(phoneLayout);
-  query.addEventListener("change", callback);
-  return () => query.removeEventListener("change", callback);
-}
-
-function InstagramLinks() {
-  const phone = useSyncExternalStore(subscribeToPhoneLayout, () => window.matchMedia(phoneLayout).matches, () => false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const headingId = useId();
-  const trigger = (
-    <>
-      <Icon name="instagram" className="link-icon" />
-      <LinkCopy label="Instagram" description="My page and the teams I’m part of" />
-      <span className="link-chevron" aria-hidden="true" />
-      <span className="contact-sweep" aria-hidden="true" />
-    </>
-  );
-
-  if (phone) {
-    return (
-      <>
-        <button type="button" className="contact-link" aria-haspopup="dialog" onClick={() => dialogRef.current?.showModal()}>
-          {trigger}
-        </button>
-        <dialog ref={dialogRef} className="instagram-dialog" aria-labelledby={headingId}>
-          <div className="instagram-dialog-header">
-            <h2 id={headingId}>Instagram</h2>
-            <form method="dialog">
-              <button type="submit">Close</button>
-            </form>
-          </div>
-          <InstagramAccounts />
-        </dialog>
-      </>
-    );
+async function copyText(value: string, container: HTMLElement) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Fall back to copying a selected text field.
+    }
   }
 
-  return (
-    <details className="instagram-links">
-      <summary className="contact-link">{trigger}</summary>
-      <InstagramAccounts />
-    </details>
-  );
+  const focused = document.activeElement;
+  const field = document.createElement("textarea");
+  field.className = "clipboard-field";
+  field.value = value;
+  field.readOnly = true;
+  container.append(field);
+  try {
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  }
 }
 
-export function ContactLinks({ language, listRef }: { language: CardLanguage; listRef: Ref<HTMLUListElement> }) {
+export function ContactLinks({ language }: { language: CardLanguage }) {
   const copy = cardCopy[language];
-  const actions = {
-    save: (
-      <SaveContactLink
-        href={contactCardPath}
-        icon={<Icon name="contact" className="link-icon" />}
-        indicator={<Icon name="download" className="link-indicator" />}
-        language={language}
-        primary={language !== "zh"}
-      />
-    ),
-    portfolio: <LinkButton icon="portfolio" label={copy.portfolio} description={copy.portfolioSubtitle} href={identity.portfolioUrl} language={language} />,
-    linkedIn: <LinkButton icon="linkedIn" label="LinkedIn" description="Expanding your network? Here I am!" href={identity.linkedInUrl} />,
-    email: <LinkButton icon="email" label={copy.email} description={identity.email} href={`mailto:${identity.email}`} language={language} />,
-    instagram: <InstagramLinks />,
-    line: identity.vCard.lineUrl && <LinkButton icon="line" label={copy.line} description={copy.lineSubtitle} href={identity.vCard.lineUrl} language={language} />,
-    wechat: <WeChatButton icon={<Icon name="line" className="link-icon" />} language={language} primary={language === "zh"} />,
-  };
+  const moreSheet = useRef<HTMLDialogElement>(null);
+  const instagramSheet = useRef<HTMLDialogElement>(null);
+  const [feedback, setFeedback] = useState<CopyFeedback>();
+  const dismissTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(dismissTimer.current), []);
+
+  async function copyAndConfirm(value: string, sheet: HTMLDialogElement | null, confirmation: CopyConfirmation) {
+    const copied = await copyText(value, sheet ?? document.body);
+    sheet?.close();
+    setFeedback(copied ? { status: confirmation } : { status: "manual", value });
+    window.clearTimeout(dismissTimer.current);
+    if (copied) dismissTimer.current = window.setTimeout(() => setFeedback(undefined), 4400);
+  }
+
+  function handleCopy(event: MouseEvent<HTMLButtonElement>) {
+    return copyAndConfirm(identity.weChatId, event.currentTarget.closest("dialog"), "copied");
+  }
+
+  async function handleShare(event: MouseEvent<HTMLButtonElement>) {
+    const sheet = event.currentTarget.closest("dialog");
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: displayNames[language],
+          text: copy.role,
+          url: publicCardUrl,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    await copyAndConfirm(publicCardUrl, sheet, "linkCopied");
+  }
+
+  const methods = {
+    save: {
+      label: copy.save,
+      description: copy.saveSubtitle,
+      icon: "save",
+      href: contactCardPath,
+      download: true,
+      indicator: <Icon name="download" className="link-indicator" />,
+    },
+    line: {
+      label: copy.line,
+      description: copy.lineSubtitle,
+      icon: "chat",
+      href: identity.vCard.lineUrl,
+      indicator: <Icon name="external" className="link-indicator" />,
+    },
+    wechat: {
+      label: copy.wechat,
+      description: identity.weChatId,
+      icon: "chat",
+      onClick: handleCopy,
+      indicator: <span className="copy-indicator" aria-hidden="true" />,
+    },
+  } satisfies Record<(typeof contactOrder)[CardLanguage][number], ActionProps>;
+  const order = contactOrder[language];
 
   return (
-    <ContactActionFeedback>
-      <ul ref={listRef}>
-        {actionOrder[language].map(action => actions[action] && (
-          <li key={action}>{actions[action]}</li>
-        ))}
-      </ul>
-    </ContactActionFeedback>
+    <nav className="contact-links" aria-label={copy.more}>
+      <h2 className="desktop-contact-title">{copy.connect}</h2>
+      <div className="primary-slot">
+        <Action {...methods[order[0]]} key={language} className="primary-link" />
+      </div>
+
+      <div className="secondary-grid">
+        <Action className="contact-tile" icon="portfolio" label={copy.portfolio} description={copy.portfolioSubtitle} href={identity.portfolioUrl} />
+        <Action className="contact-tile" icon="linkedIn" label={copy.linkedIn} description={copy.linkedInSubtitle} href={identity.linkedInUrl} />
+        <Action className="contact-tile" icon="instagram" label={copy.instagram} description={copy.instagramSubtitle} opensSheet
+          onClick={event => openSheet(event.currentTarget, instagramSheet.current)} />
+        <Action
+          className="contact-tile"
+          icon="email"
+          label={copy.email}
+          description={<>{emailName}<wbr />@{emailDomain}</>}
+          indicator={<span className="copy-indicator" aria-hidden="true" />}
+          onClick={() => copyAndConfirm(identity.email, null, "emailCopied")}
+        />
+      </div>
+
+      <button type="button" className="more-link" aria-haspopup="dialog" onClick={event => openSheet(event.currentTarget, moreSheet.current)}>
+        {copy.more}
+        <span className="link-chevron" aria-hidden="true" />
+      </button>
+
+      <BottomSheet dialogRef={moreSheet} title={copy.more} closeLabel={copy.close}>
+        <figure className="sheet-qr">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/card-qr.svg" alt="" width={184} height={184} />
+          <figcaption>{copy.scan}</figcaption>
+        </figure>
+        <ul className="sheet-links">
+          {order.map(method => <li key={method}><Action {...methods[method]} /></li>)}
+        </ul>
+        <Action className="share-link" icon="share" label={copy.share} description={copy.shareSubtitle} onClick={handleShare} />
+      </BottomSheet>
+
+      <BottomSheet dialogRef={instagramSheet} title={copy.instagram} closeLabel={copy.close}>
+        <ul className="sheet-links">
+          {instagramAccounts.map(({ name, handle, url }) => (
+            <li key={url}><Action icon="instagram" label={name} description={handle} href={url}
+              indicator={<Icon name="external" className="link-indicator" />} /></li>
+          ))}
+        </ul>
+      </BottomSheet>
+
+      <div className="copy-feedback" role="status">
+        {feedback && (feedback.status === "manual" ? feedback.value : copy[feedback.status])}
+      </div>
+    </nav>
   );
 }
