@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Image from "next/image";
-import { cardCopy, contactOrder, type CardLanguage } from "@/content/card-language";
+import { cardCopy, type CardLanguage } from "@/content/card-language";
 import { contactCardPath, fullName, identity } from "@/content/identity";
 import { BottomSheet, dismissSheet, openSheet } from "./bottom-sheet";
 
@@ -11,6 +11,7 @@ const icons = {
   email: "letter-linear",
   instagram: "brand-instagram",
   chat: "chat-round-dots-linear",
+  messages: "chat-overlap",
   download: "download-minimalistic-linear",
   external: "arrow-right-up-linear",
   qr: "qr-code",
@@ -140,37 +141,12 @@ export function ContactLinks({ language, shareUrl }: { language: CardLanguage; s
     }
   }
 
-  const methods = {
-    save: {
-      label: copy.save,
-      description: copy.saveSubtitle,
-      icon: "save",
-      href: contactCardPath,
-      download: true,
-      indicator: <Icon name="download" className="link-indicator" />,
-    },
-    line: {
-      label: copy.line,
-      description: copy.lineSubtitle,
-      icon: "chat",
-      href: identity.vCard.lineUrl,
-      indicator: <Icon name="external" className="link-indicator" />,
-    },
-    wechat: {
-      label: copy.wechat,
-      description: identity.weChatId,
-      icon: "chat",
-      onClick: handleCopy,
-      indicator: <span className="copy-indicator" aria-hidden="true" />,
-    },
-  } satisfies Record<(typeof contactOrder)[CardLanguage][number], ActionProps>;
-  const order = contactOrder[language];
-
   return (
     <nav className="contact-links" aria-label={copy.more}>
       <h2 className="desktop-contact-title">{copy.connect}</h2>
       <div className="primary-slot">
-        <Action {...methods.save} key={language} className="primary-link" />
+        <Action key={language} className="primary-link" icon="save" label={copy.save} description={copy.saveSubtitle}
+          href={contactCardPath} download indicator={<Icon name="download" className="link-indicator" />} />
       </div>
 
       <div className="secondary-grid">
@@ -195,20 +171,25 @@ export function ContactLinks({ language, shareUrl }: { language: CardLanguage; s
 
       <BottomSheet dialogRef={moreSheet} title={copy.more} closeLabel={copy.close}>
         <ul className="sheet-links">
-          {order.map(method => <li key={method}><Action {...methods[method]} /></li>)}
-          <li><Action icon="qr" label={copy.shareQr} opensSheet onClick={showQr}
-            indicator={<span className="link-chevron" aria-hidden="true" />} /></li>
+          <li><Action icon="chat" label={copy.line} description={copy.lineSubtitle}
+            href={identity.vCard.lineUrl} indicator={<Icon name="external" className="link-indicator" />} /></li>
+          <li><Action icon="messages" label={copy.wechat} description={copy.wechatSubtitle}
+            onClick={handleCopy} indicator={<span className="copy-indicator" aria-hidden="true" />} /></li>
+          <li><Action icon="qr" label={copy.shareQr} description={copy.shareQrSubtitle}
+            opensSheet onClick={showQr} indicator={<span className="link-chevron" aria-hidden="true" />} /></li>
         </ul>
       </BottomSheet>
 
-      <BottomSheet dialogRef={qrSheet} title={copy.shareQr} closeLabel={copy.close}>
+      <BottomSheet dialogRef={qrSheet} title={copy.shareQr} closeLabel={copy.close} backLabel={copy.backToMore}>
         {qrRequested && (
           <div className="qr-share">
             <div className="qr-identity">
               <Image className="qr-portrait" src="/media/card-portrait.webp" alt="" width={40} height={40} unoptimized />
               <p lang="en">{fullName}</p>
             </div>
-            <Image className="qr-image" src="/card-qr.svg" alt={copy.qrAlt} width={232} height={232} unoptimized />
+            <div className="qr-frame">
+              <Image className="qr-image" src="/card-qr.svg" alt={copy.qrAlt} width={232} height={232} unoptimized />
+            </div>
             <p className="qr-instruction">{copy.scanQr}</p>
             <div className="qr-actions">
               <button className="contact-link qr-button qr-copy" type="button" onClick={copyShareLink}>

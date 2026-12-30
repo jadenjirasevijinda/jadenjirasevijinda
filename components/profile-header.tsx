@@ -72,7 +72,7 @@ function LanguagePicker({ language, onSelectLanguage }: ProfileHeaderProps) {
 }
 
 const motionPreference = "(prefers-reduced-motion: reduce)";
-const skillsScrollSpeed = 22;
+const skillsScrollSpeed = 16;
 
 function subscribeToMotion(callback: () => void) {
   const query = window.matchMedia(motionPreference);
@@ -98,10 +98,11 @@ function SkillsRail({ language, playing, reducedMotion, onManualScroll, onToggle
   function advance() {
     const rail = scrollRef.current;
     if (!rail) return;
-    const next = Array.from(rail.querySelectorAll<HTMLLIElement>("ul:first-child li"))
-      .find(item => item.offsetLeft > rail.scrollLeft + 2);
+    const items = Array.from(rail.querySelectorAll<HTMLLIElement>("ul:first-child li"));
+    const start = items[0]?.offsetLeft ?? 0;
+    const next = items.find(item => item.offsetLeft - start > rail.scrollLeft + 2);
     rail.scrollTo({
-      left: next?.offsetLeft ?? 0,
+      left: next ? next.offsetLeft - start : 0,
       behavior: reducedMotion ? "instant" : "smooth",
     });
   }

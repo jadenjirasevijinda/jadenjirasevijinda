@@ -13,7 +13,9 @@ export async function dismissSheet(sheet: HTMLDialogElement | null) {
   if (!sheet?.open || sheet.hasAttribute("data-closing")) return;
 
   // Continue from the current position if the sheet is opening or settling after a drag.
-  sheet.style.setProperty("--sheet-exit-from", getComputedStyle(sheet).transform);
+  const style = getComputedStyle(sheet);
+  sheet.style.setProperty("--sheet-exit-from", style.transform);
+  sheet.style.setProperty("--sheet-exit-opacity", style.opacity);
   sheet.setAttribute("data-closing", "");
   const exit = sheet.getAnimations().find(animation =>
     animation instanceof CSSAnimation && animation.animationName === "sheet-exit");
@@ -21,12 +23,14 @@ export async function dismissSheet(sheet: HTMLDialogElement | null) {
   sheet.close();
   sheet.removeAttribute("data-closing");
   sheet.style.removeProperty("--sheet-exit-from");
+  sheet.style.removeProperty("--sheet-exit-opacity");
 }
 
-export function BottomSheet({ dialogRef, title, closeLabel, children }: {
+export function BottomSheet({ dialogRef, title, closeLabel, backLabel, children }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   title: string;
   closeLabel: string;
+  backLabel?: string;
   children: ReactNode;
 }) {
   const headingId = useId();
@@ -64,7 +68,8 @@ export function BottomSheet({ dialogRef, title, closeLabel, children }: {
 
   function startSwipe(event: TouchEvent<HTMLDialogElement>) {
     touchStart.current = null;
-    if ((contentRef.current?.scrollTop ?? 0) > 0 || event.touches.length !== 1 ||
+    if (window.matchMedia("(min-width: 60rem)").matches ||
+      (contentRef.current?.scrollTop ?? 0) > 0 || event.touches.length !== 1 ||
       (event.target instanceof Element && event.target.closest(".sheet-grip"))) return;
     const touch = event.touches[0];
     touchStart.current = { x: touch.clientX, y: touch.clientY };
@@ -118,6 +123,11 @@ export function BottomSheet({ dialogRef, title, closeLabel, children }: {
         }}
       />
       <div className="sheet-header">
+        {backLabel && (
+          <button type="button" className="sheet-back" aria-label={backLabel} onClick={() => void dismissSheet(dialogRef.current)}>
+            <span aria-hidden="true" />
+          </button>
+        )}
         <h2 id={headingId}>{title}</h2>
         <button type="button" className="sheet-close" aria-label={closeLabel} onClick={() => void dismissSheet(dialogRef.current)}>
           <span aria-hidden="true" />

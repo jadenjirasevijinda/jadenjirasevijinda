@@ -21,7 +21,8 @@ a { color: inherit; }
 button { color: inherit; font: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 :where(a.contact-link, button) { -webkit-tap-highlight-color: transparent; }
-:where(a, button, input, .skills-scroll):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+:where(a, button, input, .skills-scroll):focus:not(:focus-visible) { outline: none; }
+:where(a, button, input, .skills-scroll):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 .business-card {
   --card-gutter: clamp(16px, 5vw, 24px);
@@ -241,7 +242,7 @@ button:disabled { cursor: default; }
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-width: none;
-  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12px, #000 calc(100% - 24px), transparent);
 }
 
 .skills-scroll::-webkit-scrollbar { display: none; }
@@ -255,10 +256,10 @@ button:disabled { cursor: default; }
 .skills-scroll ul {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: max-content;
   margin: 0;
-  padding-inline: 0 16px;
+  padding-inline: 12px 11px;
   color: #dae3d9;
   font-weight: 500;
   list-style: none;
@@ -267,7 +268,7 @@ button:disabled { cursor: default; }
 .skills-scroll li {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   white-space: nowrap;
 }
 
@@ -479,6 +480,8 @@ button:disabled { cursor: default; }
   box-shadow: 0 -12px 40px #0005;
 }
 
+.bottom-sheet:focus { outline: none; }
+
 .bottom-sheet[open] {
   display: flex;
   flex-direction: column;
@@ -488,10 +491,21 @@ button:disabled { cursor: default; }
 .bottom-sheet[open][data-closing] { animation: sheet-exit 220ms var(--ease-in) both; }
 .bottom-sheet[open]::backdrop { background: #030a06bf; animation: backdrop-enter 220ms ease-out; }
 .bottom-sheet[open][data-closing]::backdrop { animation: backdrop-exit 220ms ease both; }
-@keyframes sheet-enter { from { transform: translateY(100%); } }
+@keyframes sheet-enter {
+  from {
+    transform: var(--sheet-enter-transform, translateY(100%));
+    opacity: var(--sheet-resting-opacity, 1);
+  }
+}
 @keyframes sheet-exit {
-  from { transform: var(--sheet-exit-from, translateY(0)); }
-  to { transform: translateY(100%); }
+  from {
+    transform: var(--sheet-exit-from, translateY(0));
+    opacity: var(--sheet-exit-opacity, 1);
+  }
+  to {
+    transform: var(--sheet-exit-transform, translateY(100%));
+    opacity: var(--sheet-resting-opacity, 1);
+  }
 }
 @keyframes backdrop-enter { from { opacity: 0; } }
 @keyframes backdrop-exit { to { opacity: 0; } }
@@ -523,14 +537,17 @@ button:disabled { cursor: default; }
 }
 
 .sheet-header h2 {
+  flex: 1;
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.3;
   letter-spacing: -.015em;
 }
 
-.sheet-close {
+.sheet-close, .sheet-back {
   position: relative;
+  display: grid;
+  place-items: center;
   flex: 0 0 44px;
   min-height: 44px;
   border: 1px solid #53604d;
@@ -538,6 +555,14 @@ button:disabled { cursor: default; }
   background: var(--surface);
   color: var(--gold);
   transition: background-color var(--interaction), border-color var(--interaction), transform var(--interaction);
+}
+
+.sheet-back span {
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px;
+  transform: translateX(2px) rotate(45deg);
 }
 
 .sheet-close span, .sheet-close span::after {
@@ -569,6 +594,7 @@ button:disabled { cursor: default; }
 }
 
 .sheet-links .contact-link { min-height: 58px; }
+.sheet-links .link-chevron { color: var(--gold); transform: rotate(-45deg); }
 
 .clipboard-field { position: fixed; inset: 0 auto auto 0; opacity: 0; pointer-events: none; }
 
@@ -620,8 +646,8 @@ button:disabled { cursor: default; }
 .qr-share {
   display: grid;
   justify-items: center;
-  gap: 12px;
-  padding-top: 4px;
+  gap: 14px;
+  padding-top: 6px;
   text-align: center;
 }
 
@@ -635,7 +661,14 @@ button:disabled { cursor: default; }
 
 .qr-identity p, .qr-instruction { margin: 0; }
 .qr-portrait { flex: none; border-radius: 50%; object-fit: cover; }
-.qr-image { width: min(100%, 232px); height: auto; background: #fff; }
+.qr-frame {
+  width: min(100%, 248px);
+  margin-block: 4px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+}
+.qr-image { display: block; width: 100%; height: auto; }
 .qr-instruction { color: var(--muted); font-size: .9375rem; }
 
 .qr-actions {
@@ -686,13 +719,13 @@ button:disabled { cursor: default; }
 .not-found-card .more-link { grid-template-columns: 1fr; text-align: center; }
 
 @media (hover: hover) {
-  :is(.contact-link, .more-link, .sheet-close):hover { border-color: #899472; }
+  :is(.contact-link, .more-link, .sheet-close, .sheet-back):hover { border-color: #899472; }
   :is(.primary-link, .qr-copy):hover { border-color: var(--gold); background-color: #2b533c; }
   :is(.skills-next, .pause-toggle):hover { background-color: #224737; color: var(--gold); }
-  :is(.contact-link:not(.primary-link, .qr-copy), .more-link, .sheet-close):hover { background-color: var(--surface-hover); }
+  :is(.contact-link:not(.primary-link, .qr-copy), .more-link, .sheet-close, .sheet-back):hover { background-color: var(--surface-hover); }
 }
 
-:is(.contact-link, .more-link, .sheet-close, .pause-toggle, .language-trigger):active {
+:is(.contact-link, .more-link, .sheet-close, .sheet-back, .pause-toggle, .language-trigger):active {
   transform: scale(.98);
   border-color: var(--gold);
   background-color: #304737;
@@ -717,6 +750,23 @@ button:disabled { cursor: default; }
 
 @media (min-width: 60rem) {
   html { scrollbar-gutter: stable both-edges; }
+
+  .bottom-sheet {
+    --sheet-enter-transform: translateY(10px) scale(.985);
+    --sheet-exit-transform: translateY(8px) scale(.985);
+    --sheet-resting-opacity: 0;
+    inset: 0;
+    width: min(calc(100% - 48px), 29rem);
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding: 20px;
+    border-bottom: 1px solid #52604b;
+    border-radius: 22px;
+    box-shadow: 0 20px 60px #0006;
+  }
+
+  .sheet-grip { display: none; }
 
   .business-card {
     position: relative;
@@ -925,7 +975,7 @@ button:disabled { cursor: default; }
     align-items: center;
     gap: 24px;
     width: 100%;
-    max-width: 70rem;
+    max-width: var(--desktop-width);
     margin: 0 auto;
     padding: 14px 0 22px;
     border-top: 1px solid var(--line);
@@ -962,6 +1012,6 @@ button:disabled { cursor: default; }
   .pause-toggle { display: none; }
   .primary-link, .bottom-sheet[open], .bottom-sheet[open][data-closing],
   .bottom-sheet[open]::backdrop, .bottom-sheet[open][data-closing]::backdrop { animation: none; }
-  :is(.contact-link, .more-link, .sheet-close, .pause-toggle, .language-trigger, .language-options, .desktop-view-switch button, .bottom-sheet) { transition: none; }
-  :is(.contact-link, .more-link, .sheet-close, .pause-toggle, .language-trigger):active { transform: none; }
+  :is(.contact-link, .more-link, .sheet-close, .sheet-back, .pause-toggle, .language-trigger, .language-options, .desktop-view-switch button, .bottom-sheet) { transition: none; }
+  :is(.contact-link, .more-link, .sheet-close, .sheet-back, .pause-toggle, .language-trigger):active { transform: none; }
 }
