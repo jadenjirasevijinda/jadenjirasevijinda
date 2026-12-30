@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { cardCopy, type CardLanguage } from "@/content/card-language";
 import { ContactLinks } from "./contact-links";
 import { ProfileHeader } from "./profile-header";
+import { SignatureFooter } from "./signature-footer";
 
 const languageKey = "business-card-language";
 const desktopViewKey = "business-card-desktop-view";
@@ -43,7 +44,7 @@ function browserView(): DesktopView {
   }
 }
 
-export function BusinessCard({ footer }: { footer: ReactNode }) {
+export function BusinessCard() {
   const initialLanguage = useSyncExternalStore(subscribeToPreferences, browserLanguage, serverLanguage);
   const initialView = useSyncExternalStore(subscribeToPreferences, browserView, defaultView);
   const [selectedLanguage, setSelectedLanguage] = useState<CardLanguage>();
@@ -87,7 +88,7 @@ export function BusinessCard({ footer }: { footer: ReactNode }) {
         <ProfileHeader language={language} onSelectLanguage={selectLanguage} />
         <ContactLinks language={language} />
       </main>
-      {footer}
+      <SignatureFooter language={language} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { cardCopy, cardSkills, languageOptions, type CardLanguage } from "@/content/card-language";
-import { displayNames, fullName, identity } from "@/content/identity";
+import { fullName } from "@/content/identity";
 
 type ProfileHeaderProps = {
   language: CardLanguage;
@@ -71,29 +71,132 @@ function LanguagePicker({ language, onSelectLanguage }: ProfileHeaderProps) {
   );
 }
 
+const motionPreference = "(prefers-reduced-motion: reduce)";
+const skillsScrollSpeed = 22;
+
+function subscribeToMotion(callback: () => void) {
+  const query = window.matchMedia(motionPreference);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia(motionPreference).matches;
+}
+
+function SkillsRail({ language, playing, reducedMotion, onManualScroll }: {
+  language: CardLanguage;
+  playing: boolean;
+  reducedMotion: boolean;
+  onManualScroll: () => void;
+}) {
+  const id = useId();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const skills = cardSkills[language];
+
+  function advance() {
+    const rail = scrollRef.current;
+    if (!rail) return;
+    const end = rail.scrollWidth - rail.clientWidth;
+    const next = Array.from(rail.querySelectorAll("li"))
+      .find(item => item.offsetLeft > rail.scrollLeft + 2);
+    rail.scrollTo({
+      left: rail.scrollLeft >= end - 2 ? 0 : next?.offsetLeft ?? end,
+      behavior: reducedMotion ? "instant" : "smooth",
+    });
+  }
+
+  useEffect(() => {
+    if (!playing) return;
+    const rail = scrollRef.current;
+    const list = rail?.querySelector("ul");
+    if (!rail || !list) return;
+
+    let loopWidth = list.getBoundingClientRect().width;
+    let position = rail.scrollLeft;
+    let lastFrame: number | undefined;
+    let frameId: number;
+
+    const observer = new ResizeObserver(() => {
+      loopWidth = list.getBoundingClientRect().width;
+    });
+    observer.observe(list);
+
+    const scrollFrame = (now: number) => {
+      const elapsed = lastFrame === undefined ? 0 : Math.min(now - lastFrame, 50);
+      lastFrame = now;
+
+      if (loopWidth && !document.hidden && !document.querySelector("dialog[open]")) {
+        // Keep fractional progress even when the browser rounds scrollLeft.
+        position = (position + elapsed * skillsScrollSpeed / 1000) % loopWidth;
+        rail.scrollLeft = position;
+      }
+      frameId = window.requestAnimationFrame(scrollFrame);
+    };
+
+    frameId = window.requestAnimationFrame(scrollFrame);
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [playing]);
+
+  return (
+    <div className="skills-rail">
+      <span id={id}>{skills.title}</span>
+      <div
+        ref={scrollRef}
+        className="skills-scroll"
+        role="region"
+        aria-labelledby={id}
+        tabIndex={0}
+        onFocus={onManualScroll}
+        onPointerDown={onManualScroll}
+        onWheel={onManualScroll}
+      >
+        <div className="skills-track">
+          <SkillList items={skills.items} />
+          <SkillList items={skills.items} decorative />
+        </div>
+      </div>
+      <button type="button" className="skills-next" aria-label={cardCopy[language].nextSkills} onClick={() => {
+        onManualScroll();
+        advance();
+      }}>
+        <span aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export function ProfileHeader({ language, onSelectLanguage }: ProfileHeaderProps) {
   const copy = cardCopy[language];
   const skills = cardSkills[language];
-  const skillsRailId = useId();
+  const reducedMotion = useSyncExternalStore(subscribeToMotion, prefersReducedMotion, () => false);
+  const [playing, setPlaying] = useState(true);
   const [firstRole, secondRole, school] = copy.role.split(" · ");
+  const autoScroll = playing && !reducedMotion;
 
   return (
     <header className="identity" lang={language}>
       <div className="header-toolbar">
         <LanguagePicker language={language} onSelectLanguage={onSelectLanguage} />
+        <button type="button" className="pause-toggle" disabled={reducedMotion} onClick={() => setPlaying(!playing)}>
+          <span className={autoScroll ? "pause-mark" : "play-mark"} aria-hidden="true" />
+          {autoScroll ? copy.pause : copy.play}
+        </button>
       </div>
       <div className="identity-content">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className="portrait"
-          src={identity.photo.src}
-          alt={identity.photo.alt}
+          src="/media/card-portrait.webp"
+          alt={copy.portraitAlt}
           width={84}
           height={84}
           fetchPriority="high"
         />
-        <h1>{displayNames[language]}</h1>
-        {language !== "en" && <p className="profile-secondary-name" lang="en">{fullName}</p>}
+        <h1 lang="en">{fullName}</h1>
         <p className="role-line">
           {firstRole} · {secondRole}<span className="role-divider"> · </span>
           <span className="role-school">{school}</span>
@@ -107,16 +210,17 @@ export function ProfileHeader({ language, onSelectLanguage }: ProfileHeaderProps
           <SkillList items={skills.items} />
         </section>
       </div>
-      <div className="skills-rail">
-        <span id={skillsRailId}>{skills.title}</span>
-        <div className="skills-scroll" role="region" aria-labelledby={skillsRailId} tabIndex={0}>
-          <SkillList items={skills.items} />
-        </div>
-      </div>
+      <SkillsRail
+        key={language}
+        language={language}
+        playing={autoScroll}
+        reducedMotion={reducedMotion}
+        onManualScroll={() => setPlaying(false)}
+      />
     </header>
   );
 }
 
-function SkillList({ items }: { items: readonly string[] }) {
-  return <ul>{items.map(skill => <li key={skill}>{skill}</li>)}</ul>;
+function SkillList({ items, decorative }: { items: readonly string[]; decorative?: boolean }) {
+  return <ul aria-hidden={decorative}>{items.map(skill => <li key={skill}>{skill}</li>)}</ul>;
 }

@@ -2,7 +2,7 @@ type Identity = {
   givenName: string;
   familyName: string;
   description: string;
-  photo: { src: string; alt: string };
+  photo: { src: string };
   signature: { src: string; width: number; height: number } | null;
   email: string;
   portfolioUrl: string | null;
@@ -28,7 +28,6 @@ export const identity: Identity = {
   description: "Jaden Jirasevijinda’s digital business card. Save my contact information and find my portfolio, LinkedIn, email, and Instagram.",
   photo: {
     src: "/media/profile-sunglasses.jpg",
-    alt: "Jaden smiling in mirrored sunglasses",
   },
   signature: { src: "/media/jaden-signature.png", width: 1655, height: 950 },
   email: "jadenjirasevijinda@gmail.com",
@@ -54,10 +53,5 @@ export const identity: Identity = {
 };
 
 export const fullName = `${identity.givenName} ${identity.familyName}`;
-export const displayNames = {
-  en: fullName,
-  th: "เจเด้น จิระเสวีจินดา",
-  zh: "周悠杰",
-};
 export const publicCardUrl = "https://jadenjirasevijinda.vercel.app";
 export const contactCardPath = "/jaden-jirasevijinda.vcf";
