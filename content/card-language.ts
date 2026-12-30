@@ -1,7 +1,7 @@
 export const languageOptions = [
   { code: "en", label: "EN" },
-  { code: "th", label: "ไทย" },
   { code: "zh", label: "中文" },
+  { code: "th", label: "ไทย" },
 ] as const;
 
 export type CardLanguage = (typeof languageOptions)[number]["code"];

@@ -7,7 +7,7 @@ type ProfileHeaderProps = {
   onSelectLanguage: (language: CardLanguage) => void;
 };
 
-function LanguagePicker({ language, onSelectLanguage }: ProfileHeaderProps) {
+export function LanguagePicker({ language, onSelectLanguage }: ProfileHeaderProps) {
   const [open, setOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);

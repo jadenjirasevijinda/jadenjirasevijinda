@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { cardCopy, type CardLanguage } from "@/content/card-language";
 import { ContactLinks } from "./contact-links";
-import { ProfileHeader } from "./profile-header";
+import { LanguagePicker, ProfileHeader } from "./profile-header";
 import { SignatureFooter } from "./signature-footer";
 
 const languageKey = "business-card-language";
@@ -88,7 +88,8 @@ export function BusinessCard({ shareUrl }: { shareUrl: string }) {
         <ProfileHeader language={language} onSelectLanguage={selectLanguage} />
         <ContactLinks language={language} shareUrl={shareUrl} />
       </main>
-      <SignatureFooter language={language} />
+      <SignatureFooter language={language}
+        languagePicker={<LanguagePicker language={language} onSelectLanguage={selectLanguage} />} />
     </div>
   );
 }
