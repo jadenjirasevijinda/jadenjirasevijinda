@@ -3,10 +3,24 @@ import { useId, useRef, type PointerEvent, type ReactNode, type RefObject, type 
 const dismissDistance = 60;
 
 export function openSheet(trigger: HTMLButtonElement, sheet: HTMLDialogElement | null) {
-  if (!sheet) return;
+  if (!sheet || sheet.open) return;
   trigger.focus({ preventScroll: true });
   sheet.showModal();
   sheet.querySelector(".sheet-content")?.scrollTo(0, 0);
+}
+
+export async function dismissSheet(sheet: HTMLDialogElement | null) {
+  if (!sheet?.open || sheet.hasAttribute("data-closing")) return;
+
+  // Continue from the current position if the sheet is opening or settling after a drag.
+  sheet.style.setProperty("--sheet-exit-from", getComputedStyle(sheet).transform);
+  sheet.setAttribute("data-closing", "");
+  const exit = sheet.getAnimations().find(animation =>
+    animation instanceof CSSAnimation && animation.animationName === "sheet-exit");
+  if (exit) await exit.finished.catch(() => {});
+  sheet.close();
+  sheet.removeAttribute("data-closing");
+  sheet.style.removeProperty("--sheet-exit-from");
 }
 
 export function BottomSheet({ dialogRef, title, closeLabel, children }: {
@@ -22,12 +36,14 @@ export function BottomSheet({ dialogRef, title, closeLabel, children }: {
 
   function resetDrag() {
     pointerStart.current = null;
+    dialogRef.current?.removeAttribute("data-dragging");
     dialogRef.current?.style.removeProperty("--sheet-drag");
   }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     pointerStart.current = event.clientY;
+    dialogRef.current?.setAttribute("data-dragging", "");
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -39,8 +55,11 @@ export function BottomSheet({ dialogRef, title, closeLabel, children }: {
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
     const start = pointerStart.current;
-    resetDrag();
-    if (start !== null && event.clientY - start > dismissDistance) dialogRef.current?.close();
+    if (start !== null && event.clientY - start > dismissDistance) {
+      void dismissSheet(dialogRef.current);
+    } else {
+      resetDrag();
+    }
   }
 
   function startSwipe(event: TouchEvent<HTMLDialogElement>) {
@@ -57,7 +76,9 @@ export function BottomSheet({ dialogRef, title, closeLabel, children }: {
     if (!start || (contentRef.current?.scrollTop ?? 0) > 0) return;
     const touch = event.changedTouches[0];
     const down = touch.clientY - start.y;
-    if (down > dismissDistance && down > Math.abs(touch.clientX - start.x)) event.currentTarget.close();
+    if (down > dismissDistance && down > Math.abs(touch.clientX - start.x)) {
+      void dismissSheet(event.currentTarget);
+    }
   }
 
   return (
@@ -66,13 +87,23 @@ export function BottomSheet({ dialogRef, title, closeLabel, children }: {
       className="bottom-sheet"
       aria-labelledby={headingId}
       onClose={resetDrag}
+      onCancel={event => {
+        event.preventDefault();
+        void dismissSheet(event.currentTarget);
+      }}
       onTouchStart={startSwipe}
       onTouchEnd={endSwipe}
+      onTouchCancel={() => { touchStart.current = null; }}
+      onClickCapture={event => {
+        if (!event.currentTarget.hasAttribute("data-closing")) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       onClick={event => {
         if (event.target !== event.currentTarget) return;
         const { top, right, bottom, left } = event.currentTarget.getBoundingClientRect();
         if (event.clientY < top || event.clientY > bottom || event.clientX < left || event.clientX > right) {
-          event.currentTarget.close();
+          void dismissSheet(event.currentTarget);
         }
       }}
     >
@@ -82,11 +113,13 @@ export function BottomSheet({ dialogRef, title, closeLabel, children }: {
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
-        onLostPointerCapture={resetDrag}
+        onLostPointerCapture={() => {
+          if (!dialogRef.current?.hasAttribute("data-closing")) resetDrag();
+        }}
       />
       <div className="sheet-header">
         <h2 id={headingId}>{title}</h2>
-        <button type="button" className="sheet-close" aria-label={closeLabel} onClick={() => dialogRef.current?.close()}>
+        <button type="button" className="sheet-close" aria-label={closeLabel} onClick={() => void dismissSheet(dialogRef.current)}>
           <span aria-hidden="true" />
         </button>
       </div>

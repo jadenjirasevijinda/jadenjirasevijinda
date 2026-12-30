@@ -1,4 +1,4 @@
-import { identity } from "@/content/identity";
+import { identity, publicCardUrl } from "@/content/identity";
 
 export const palette = {
   forest: "#15382A",
@@ -12,3 +12,4 @@ const configuredUrl = identity.websiteUrl || process.env.SITE_URL ||
   (productionHost ? `https://${productionHost}` : undefined);
 
 export const homepageUrl = configuredUrl ? new URL("/", configuredUrl) : undefined;
+export const canonicalCardUrl = homepageUrl ?? new URL(publicCardUrl);

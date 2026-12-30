@@ -1,23 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { fullName, identity, publicCardUrl } from "@/content/identity";
-import { homepageUrl, palette } from "@/lib/site";
+import { canonicalCardUrl, homepageUrl, palette } from "@/lib/site";
 import "./globals.css";
 
 const previewHost = process.env.VERCEL_URL;
-const cardUrl = homepageUrl ?? new URL(publicCardUrl);
 const title = `${fullName} — GEA President · Pillars of Tech VP`;
 
 export const metadata: Metadata = {
   metadataBase: homepageUrl ?? new URL(previewHost ? `https://${previewHost}` : publicCardUrl),
   title,
   description: identity.description,
-  alternates: { canonical: cardUrl },
+  alternates: { canonical: canonicalCardUrl },
   openGraph: {
     type: "website",
     title,
     description: identity.description,
-    url: cardUrl,
+    url: canonicalCardUrl,
   },
   twitter: {
     card: "summary_large_image",

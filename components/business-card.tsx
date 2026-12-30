@@ -44,7 +44,7 @@ function browserView(): DesktopView {
   }
 }
 
-export function BusinessCard() {
+export function BusinessCard({ shareUrl }: { shareUrl: string }) {
   const initialLanguage = useSyncExternalStore(subscribeToPreferences, browserLanguage, serverLanguage);
   const initialView = useSyncExternalStore(subscribeToPreferences, browserView, defaultView);
   const [selectedLanguage, setSelectedLanguage] = useState<CardLanguage>();
@@ -86,7 +86,7 @@ export function BusinessCard() {
       </div>
       <main className="card-main">
         <ProfileHeader language={language} onSelectLanguage={selectLanguage} />
-        <ContactLinks language={language} />
+        <ContactLinks language={language} shareUrl={shareUrl} />
       </main>
       <SignatureFooter language={language} />
     </div>

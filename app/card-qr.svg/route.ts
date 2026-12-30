@@ -1,12 +1,12 @@
 import QRCode from "qrcode";
-import { publicCardUrl } from "@/content/identity";
+import { canonicalCardUrl } from "@/lib/site";
 
 export const dynamic = "force-static";
 
 export async function GET() {
-  const svg = await QRCode.toString(publicCardUrl, {
+  const svg = await QRCode.toString(canonicalCardUrl.href, {
     type: "svg",
-    width: 184,
+    width: 232,
     margin: 4,
     errorCorrectionLevel: "M",
   });

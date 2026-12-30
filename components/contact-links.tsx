@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import Image from "next/image";
 import { cardCopy, contactOrder, type CardLanguage } from "@/content/card-language";
 import { contactCardPath, fullName, identity } from "@/content/identity";
-import { BottomSheet, openSheet } from "./bottom-sheet";
+import { BottomSheet, dismissSheet, openSheet } from "./bottom-sheet";
 
 const icons = {
   save: "user-id-linear",
@@ -12,6 +13,8 @@ const icons = {
   chat: "chat-round-dots-linear",
   download: "download-minimalistic-linear",
   external: "arrow-right-up-linear",
+  qr: "qr-code",
+  share: "share",
 } as const;
 
 type IconName = keyof typeof icons;
@@ -23,7 +26,7 @@ function Icon({ name, className }: { name: IconName; className: string }) {
 
 type ActionProps = {
   label: string;
-  description: ReactNode;
+  description?: string;
   icon: IconName;
   href?: string | null;
   download?: boolean;
@@ -35,19 +38,13 @@ type ActionProps = {
 
 function Action({ label, description, icon, href, download, className, indicator, onClick, opensSheet }: ActionProps) {
   const classes = className ? `contact-link ${className}` : "contact-link";
-  const tile = className === "contact-tile";
-  const title = <span className="link-title">{label}</span>;
-  const subtitle = <span className="link-description">{description}</span>;
-  const symbol = <Icon name={icon} className="link-icon" />;
-  const content = tile ? (
+  const content = (
     <>
-      <span className="tile-heading">{symbol}{title}{indicator}</span>
-      {subtitle}
-    </>
-  ) : (
-    <>
-      {symbol}
-      <span className="link-copy">{title}{subtitle}</span>
+      <Icon name={icon} className="link-icon" />
+      <span className="link-copy">
+        <span className="link-title">{label}</span>
+        {description && <span className="link-description">{description}</span>}
+      </span>
       {indicator}
     </>
   );
@@ -65,8 +62,6 @@ const instagramAccounts = [
   { name: fullName, handle: "@thereal_jasian", url: identity.instagramUrl },
   ...identity.instagramOrganizations,
 ];
-
-const [emailName, emailDomain] = identity.email.split("@");
 
 type CopyFeedback = "copied" | "manual";
 
@@ -98,11 +93,15 @@ async function copyText(value: string, container: HTMLElement) {
   }
 }
 
-export function ContactLinks({ language }: { language: CardLanguage }) {
+export function ContactLinks({ language, shareUrl }: { language: CardLanguage; shareUrl: string }) {
   const copy = cardCopy[language];
   const moreSheet = useRef<HTMLDialogElement>(null);
   const instagramSheet = useRef<HTMLDialogElement>(null);
+  const qrSheet = useRef<HTMLDialogElement>(null);
   const [feedback, setFeedback] = useState<CopyFeedback>();
+  const [qrRequested, setQrRequested] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  const [qrFeedback, setQrFeedback] = useState<"linkCopied" | "copyLinkManually" | "shareUnavailable">();
   const dismissTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(dismissTimer.current), []);
@@ -110,10 +109,35 @@ export function ContactLinks({ language }: { language: CardLanguage }) {
   async function handleCopy(event: MouseEvent<HTMLButtonElement>) {
     const sheet = event.currentTarget.closest("dialog");
     const copied = await copyText(identity.weChatId, sheet ?? document.body);
-    sheet?.close();
+    await dismissSheet(sheet);
     setFeedback(copied ? "copied" : "manual");
     window.clearTimeout(dismissTimer.current);
     if (copied) dismissTimer.current = window.setTimeout(() => setFeedback(undefined), 4400);
+  }
+
+  function showQr(event: MouseEvent<HTMLButtonElement>) {
+    setQrRequested(true);
+    setQrFeedback(undefined);
+    setCanShare(typeof navigator.share === "function" &&
+      (navigator.canShare?.({ title: fullName, url: shareUrl }) ?? true));
+    openSheet(event.currentTarget, qrSheet.current);
+  }
+
+  async function copyShareLink() {
+    const sheet = qrSheet.current;
+    if (!sheet) return;
+    const copied = await copyText(shareUrl, sheet);
+    if (sheet.open) setQrFeedback(copied ? "linkCopied" : "copyLinkManually");
+  }
+
+  async function shareCard() {
+    try {
+      await navigator.share({ title: fullName, url: shareUrl });
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError") && qrSheet.current?.open) {
+        setQrFeedback("shareUnavailable");
+      }
+    }
   }
 
   const methods = {
@@ -146,19 +170,20 @@ export function ContactLinks({ language }: { language: CardLanguage }) {
     <nav className="contact-links" aria-label={copy.more}>
       <h2 className="desktop-contact-title">{copy.connect}</h2>
       <div className="primary-slot">
-        <Action {...methods[order[0]]} key={language} className="primary-link" />
+        <Action {...methods.save} key={language} className="primary-link" />
       </div>
 
       <div className="secondary-grid">
         <Action className="contact-tile" icon="portfolio" label={copy.portfolio} description={copy.portfolioSubtitle} href={identity.portfolioUrl} />
         <Action className="contact-tile" icon="linkedIn" label={copy.linkedIn} description={copy.linkedInSubtitle} href={identity.linkedInUrl} />
-        <Action className="contact-tile" icon="instagram" label={copy.instagram} description={copy.instagramSubtitle} indicator={<span className="link-chevron" aria-hidden="true" />} opensSheet
+        <Action className="contact-tile" icon="instagram" label={copy.instagram} description={copy.instagramSubtitle}
+          indicator={<span className="link-chevron" aria-hidden="true" />} opensSheet
           onClick={event => openSheet(event.currentTarget, instagramSheet.current)} />
         <Action
           className="contact-tile"
           icon="email"
           label={copy.email}
-          description={<>{emailName}<wbr />@{emailDomain}</>}
+          description={copy.emailSubtitle}
           href={`mailto:${identity.email}`}
         />
       </div>
@@ -171,7 +196,40 @@ export function ContactLinks({ language }: { language: CardLanguage }) {
       <BottomSheet dialogRef={moreSheet} title={copy.more} closeLabel={copy.close}>
         <ul className="sheet-links">
           {order.map(method => <li key={method}><Action {...methods[method]} /></li>)}
+          <li><Action icon="qr" label={copy.shareQr} opensSheet onClick={showQr}
+            indicator={<span className="link-chevron" aria-hidden="true" />} /></li>
         </ul>
+      </BottomSheet>
+
+      <BottomSheet dialogRef={qrSheet} title={copy.shareQr} closeLabel={copy.close}>
+        {qrRequested && (
+          <div className="qr-share">
+            <div className="qr-identity">
+              <Image className="qr-portrait" src="/media/card-portrait.webp" alt="" width={40} height={40} unoptimized />
+              <p lang="en">{fullName}</p>
+            </div>
+            <Image className="qr-image" src="/card-qr.svg" alt={copy.qrAlt} width={232} height={232} unoptimized />
+            <p className="qr-instruction">{copy.scanQr}</p>
+            <div className="qr-actions">
+              <button className="contact-link qr-button qr-copy" type="button" onClick={copyShareLink}>
+                <span className="copy-indicator" aria-hidden="true" />
+                {copy.copyLink}
+              </button>
+              {canShare && (
+                <button className="contact-link qr-button" type="button" onClick={shareCard}>
+                  <Icon name="share" className="link-icon" />
+                  {copy.share}
+                </button>
+              )}
+            </div>
+            <div className="qr-feedback" role="status">{qrFeedback && copy[qrFeedback]}</div>
+            {qrFeedback === "copyLinkManually" && (
+              <input className="qr-url" type="url" aria-label={copy.copyLink} value={shareUrl} readOnly
+                ref={field => { field?.focus(); field?.select(); }}
+                onFocus={event => event.currentTarget.select()} />
+            )}
+          </div>
+        )}
       </BottomSheet>
 
       <BottomSheet dialogRef={instagramSheet} title={copy.instagram} closeLabel={copy.close}>

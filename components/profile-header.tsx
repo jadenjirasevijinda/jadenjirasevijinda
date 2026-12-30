@@ -57,7 +57,7 @@ function LanguagePicker({ language, onSelectLanguage }: ProfileHeaderProps) {
         {current.label}
         <span className="language-chevron" aria-hidden="true" />
       </button>
-      <div className="language-options" id={optionsId} role="group" aria-label={groupLabel} hidden={!open}>
+      <div className="language-options" id={optionsId} role="group" aria-label={groupLabel} inert={!open}>
         {languageOptions.map(({ code, label }) => (
           <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => {
             onSelectLanguage(code);
@@ -84,11 +84,12 @@ function prefersReducedMotion() {
   return window.matchMedia(motionPreference).matches;
 }
 
-function SkillsRail({ language, playing, reducedMotion, onManualScroll }: {
+function SkillsRail({ language, playing, reducedMotion, onManualScroll, onToggle }: {
   language: CardLanguage;
   playing: boolean;
   reducedMotion: boolean;
   onManualScroll: () => void;
+  onToggle: () => void;
 }) {
   const id = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -97,11 +98,10 @@ function SkillsRail({ language, playing, reducedMotion, onManualScroll }: {
   function advance() {
     const rail = scrollRef.current;
     if (!rail) return;
-    const end = rail.scrollWidth - rail.clientWidth;
-    const next = Array.from(rail.querySelectorAll("li"))
+    const next = Array.from(rail.querySelectorAll<HTMLLIElement>("ul:first-child li"))
       .find(item => item.offsetLeft > rail.scrollLeft + 2);
     rail.scrollTo({
-      left: rail.scrollLeft >= end - 2 ? 0 : next?.offsetLeft ?? end,
+      left: next?.offsetLeft ?? 0,
       behavior: reducedMotion ? "instant" : "smooth",
     });
   }
@@ -112,15 +112,10 @@ function SkillsRail({ language, playing, reducedMotion, onManualScroll }: {
     const list = rail?.querySelector("ul");
     if (!rail || !list) return;
 
-    let loopWidth = list.getBoundingClientRect().width;
+    let loopWidth = 0;
     let position = rail.scrollLeft;
     let lastFrame: number | undefined;
-    let frameId: number;
-
-    const observer = new ResizeObserver(() => {
-      loopWidth = list.getBoundingClientRect().width;
-    });
-    observer.observe(list);
+    let frameId = 0;
 
     const scrollFrame = (now: number) => {
       const elapsed = lastFrame === undefined ? 0 : Math.min(now - lastFrame, 50);
@@ -134,7 +129,17 @@ function SkillsRail({ language, playing, reducedMotion, onManualScroll }: {
       frameId = window.requestAnimationFrame(scrollFrame);
     };
 
-    frameId = window.requestAnimationFrame(scrollFrame);
+    const observer = new ResizeObserver(() => {
+      loopWidth = list.getBoundingClientRect().width;
+      if (loopWidth && !frameId) {
+        lastFrame = undefined;
+        frameId = window.requestAnimationFrame(scrollFrame);
+      } else if (!loopWidth && frameId) {
+        window.cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+    });
+    observer.observe(list);
     return () => {
       observer.disconnect();
       window.cancelAnimationFrame(frameId);
@@ -165,6 +170,12 @@ function SkillsRail({ language, playing, reducedMotion, onManualScroll }: {
       }}>
         <span aria-hidden="true" />
       </button>
+      {!reducedMotion && (
+        <button type="button" className="pause-toggle" aria-label={playing ? cardCopy[language].pauseSkills : cardCopy[language].resumeSkills}
+          onClick={onToggle}>
+          <span className={playing ? "pause-mark" : "play-mark"} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }
@@ -181,10 +192,6 @@ export function ProfileHeader({ language, onSelectLanguage }: ProfileHeaderProps
     <header className="identity" lang={language}>
       <div className="header-toolbar">
         <LanguagePicker language={language} onSelectLanguage={onSelectLanguage} />
-        <button type="button" className="pause-toggle" disabled={reducedMotion} onClick={() => setPlaying(!playing)}>
-          <span className={autoScroll ? "pause-mark" : "play-mark"} aria-hidden="true" />
-          {autoScroll ? copy.pause : copy.play}
-        </button>
       </div>
       <div className="identity-content">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -198,15 +205,15 @@ export function ProfileHeader({ language, onSelectLanguage }: ProfileHeaderProps
         />
         <h1 lang="en">{fullName}</h1>
         <p className="role-line">
-          {firstRole} · {secondRole}<span className="role-divider"> · </span>
+          <span className="role-positions">
+            <span>{firstRole}</span>
+            <span>{secondRole}</span>
+          </span>
           <span className="role-school">{school}</span>
         </p>
         <span className="name-rule" aria-hidden="true" />
         <section className="profile-skills">
-          <div>
-            <h2>{skills.highlights}</h2>
-            <p>{skills.description}</p>
-          </div>
+          <h2>{skills.title}</h2>
           <SkillList items={skills.items} />
         </section>
       </div>
@@ -216,6 +223,7 @@ export function ProfileHeader({ language, onSelectLanguage }: ProfileHeaderProps
         playing={autoScroll}
         reducedMotion={reducedMotion}
         onManualScroll={() => setPlaying(false)}
+        onToggle={() => setPlaying(current => !current)}
       />
     </header>
   );
